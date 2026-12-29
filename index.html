@@ -67,6 +67,15 @@ button.more{width:100%;padding:7px;font-size:12px;margin:-2px 0 8px;opacity:.85}
 #tmview.insp #tmpad{position:fixed;inset:0;z-index:30;border-radius:0;background:#14161c;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
 #tmview.insp #tmpad b{font-size:150px}#tmview.insp #tmnote{font-size:30px}
 #tmview.insp #tmcancel:not([hidden]){display:block;width:auto;position:absolute;bottom:24px;padding:12px 30px}
+#vsview{position:fixed;inset:0;z-index:25;background:#14161c;overflow-y:auto;padding:10px 12px;text-align:center}
+#vsview[hidden],#vsbar[hidden]{display:none}
+#vsview .tmtop{display:flex;justify-content:space-between;align-items:center}#vsview .tmtop button{width:auto;flex:none}
+#vsview button{padding:12px 8px;width:100%}#vsview button.on{background:#3b5bdb}#vsview p{margin:14px 0 8px;font-size:15px;line-height:1.5}
+#vsview .row{display:flex;gap:6px}#vscode{flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef;font:700 20px ui-monospace,monospace;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+#vsbar{flex:none;position:relative;z-index:40;background:#1d2030;padding:6px 8px;text-align:center;font-size:13px;line-height:1.4}
+#vshead{font-weight:700}#vsstat{min-height:18px;color:#ffd43b;margin:2px 0}
+#vsbar .row{display:flex;gap:6px;margin:0;padding:0}#vsbar button{flex:1;padding:6px 4px;font-size:13px}#vsbar button[hidden]{display:none}
+body.vs #tabs,body.vs .row.act button:not(#keys),body.vs #tmx,body.vs #tmnew,body.vs #tmdel,body.vs #tmclear{display:none}
 #tmmacrow{display:flex;gap:6px;margin-bottom:6px}#tmmac{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef}#tmview #tmmacrow button{width:auto}
 #btbtn{position:absolute;bottom:4px;left:8px;width:auto;flex:none;padding:6px 10px;font-size:12px;z-index:2}
 </style>
@@ -220,7 +229,7 @@ const inSlab=(it,m)=>{if(it.core)return false;const d=dot(mean(it.faces.flatMap(
 const blocked=m=>m.slash&&P.items.some(it=>{const d=it.faces.flatMap(f=>f.pts).map(p=>dot(p,m.k));return Math.max(...d)>1e-4&&Math.min(...d)<-1e-4});
 function apply(m,d){logMove(m,d);if(isRot(m)&&cubeish())P.ori=(P.ori??I3).map(v=>rot(v,m.k,m.a*d));if(P.vpos)turnV(m,d);if(P.d4)return apply4(m,d);for(const it of P.items.filter(i=>inSlab(i,m)))for(const f of it.faces)f.pts=f.pts.map(p=>rot(p,m.k,m.a*d))}
 function user(m,d,kind='user'){
- if(anim)return false;
+ if(anim||(vs.on&&vs.phase==='count'))return false;
  if(sol&&!sol.guide&&kind!=='solve')closeSol();
  if(blocked(m)){say('Kẹt! Xoay U hoặc D cho thẳng khe cắt đã');return false}
  anim={m,d,kind,t0:performance.now()};if(kind==='solve'&&sol)trick(fingerTrick({m,d},sol.queue));return true;
@@ -243,6 +252,7 @@ function solved(){
 }
 function done(entry){
  history.push(entry);count++;
+ if(vs.on)return vsMove(entry);
  if(!armed)return;
  if(!running){running=true;start=performance.now()}
  if(solved()){
@@ -757,7 +767,7 @@ function btStop(ms){
  if(!ms||again)return;bt.last=[ms,now];
  const val=tm.open?tmPenalty(ms):ms,list=btTimes();list.push(val);save(btKey(),JSON.stringify(list.slice(-100)));
  if(tm.open){tm.ms=val;newScramble()}
- btSay('✅ '+cut(val)+(val<0?'':' giây'));btPanel();
+ btSay('✅ '+cut(val)+(val<0?'':' giây'));btPanel();if(tm.open&&vs.mode==='timer')vsResult(val);
 }
 // luật WCA: cắt bỏ phần sau hai chữ số, không làm tròn
 const cut=ms=>ms<0?'DNF':(Math.floor(ms/10+1e-6)/100).toFixed(2);
@@ -805,7 +815,7 @@ function btPanel(open){
 }
 // ===== Mục Timer: scramble 20 bước + bấm giờ (QiYi hoặc chạm giữ) =====
 const tm={open:false,scr:[],ms:0,run:false,t0:0,holdAt:0,shown:'',insp:0,pen:0,called:0,btState:0,useInsp:load('wca-insp')!=='0'};
-function newScramble(){
+function genScramble(){
  const out=[],faces='RLUDFB';let prev=-1,before=-1;
  while(out.length<20){
   const f=rnd(6);
@@ -813,7 +823,11 @@ function newScramble(){
   if(f===prev||(f===before&&(f>>1)===(prev>>1)))continue;
   out.push(faces[f]+['',"'",'2'][rnd(3)]);before=prev;prev=f;
  }
- tm.scr=out;const e=$('tmscr');if(e){e.textContent=out.join(' ');tmPictures()}
+ return out;
+}
+function newScramble(){
+ // đang đấu 1v1 bằng timer thì giữ nguyên scramble của ván
+ tm.scr=vs.on&&vs.mode==='timer'&&vs.n?vs.scr.slice():genScramble();const e=$('tmscr');if(e){e.textContent=tm.scr.join(' ');tmPictures()}
 }
 function tmAdd(ms){
  const list=btTimes();list.push(ms);save(btKey(),JSON.stringify(list.slice(-100)));
@@ -901,7 +915,7 @@ function tmFrame(now){
 function tmDown(){
  if(!tm.open)return;tmWake();
  if(bt.on)return;
- if(tm.run){tm.run=false;const v=tmPenalty(performance.now()-tm.t0);tm.ms=v;tmAdd(v);newScramble();tmStats();return}
+ if(tm.run){tm.run=false;const v=tmPenalty(performance.now()-tm.t0);tm.ms=v;tmAdd(v);newScramble();tmStats();if(vs.mode==='timer')vsResult(v);return}
  if(tm.useInsp&&!tm.insp){tmInspect();return}
  tm.holdAt=performance.now();
 }
@@ -939,6 +953,176 @@ function tmUp(){
  addEventListener('keydown',e=>{if(tm.open&&e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();if(!e.repeat)tmDown()}});
  addEventListener('keyup',e=>{if(tm.open&&e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();tmUp()}});
 }
+// ===== Đấu 1v1 online (PeerJS / WebRTC, không cần máy chủ riêng) =====
+const vs={on:false,peer:null,conn:null,host:false,code:'',mode:'game',pick:'game',n:0,scr:[],phase:'idle',mine:null,theirs:null,score:[0,0],opp:'',seen:0,timers:[],job:0};
+const VS_ID='rubikwca-',VS_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const VS_LIB=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+const VS_BLOCKED='Không nối được máy chủ ghép trận. Trong app Claude không chơi online được: hãy mở game trên web Netlify của mày (hoặc file .html bằng Chrome) rồi thử lại.';
+const vsView=document.createElement('div');vsView.id='vsview';vsView.hidden=true;
+vsView.innerHTML=`<div class="tmtop"><b>⚔️ Đấu 1v1</b><button id="vsx">✕ Đóng</button></div>
+<p>Kiểu đấu (chủ phòng chọn)</p>
+<div class="row" id="vsmodes"><button data-m="game" class="on">🧊 Khối trong game</button><button data-m="timer">⏱ Khối thật + timer</button></div>
+<div class="row"><button id="vshost">➕ Tạo phòng</button></div>
+<p>hoặc vào phòng của bạn</p>
+<div class="row"><input id="vscode" maxlength="6" placeholder="Mã 6 ký tự" autocomplete="off" autocapitalize="characters" aria-label="Mã phòng"><button id="vsjoin">Vào phòng</button></div>
+<p id="vsmsg"></p>`;
+const vsBar=document.createElement('div');vsBar.id='vsbar';vsBar.hidden=true;
+vsBar.innerHTML=`<div id="vshead"></div><div id="vsstat"></div><div class="row"><button id="vsgo">▶ Bắt đầu ván</button><button id="vsgive">🏳 Bỏ cuộc</button><button id="vsshare">📤 Gửi mã</button><button id="vsquit">✕ Thoát</button></div>`;
+document.body.append(vsView);document.body.prepend(vsBar);
+{const b=document.createElement('button');b.textContent='⚔️ 1v1';b.id='vstab';b.onclick=()=>{closeSol();vsView.hidden=false;$('vsmsg').textContent=''};$('tmtab').after(b)}
+const vsNote=t=>{$('vsmsg').textContent=t};
+const vsSend=o=>{if(vs.conn?.open)vs.conn.send(o)};
+function vsLib(i=0){
+ if(window.Peer)return Promise.resolve();
+ return new Promise((ok,no)=>{const s=document.createElement('script');s.src=VS_LIB[i];s.onload=()=>ok();s.onerror=()=>{s.remove();i+1<VS_LIB.length?vsLib(i+1).then(ok,no):no()};document.head.append(s)});
+}
+function vsDrop(){
+ vs.job++;vs.timers.forEach(clearTimeout);vs.timers=[];clearInterval(vs.beat);
+ const p=vs.peer;vs.peer=vs.conn=null;try{p?.destroy()}catch(e){}
+}
+function vsFail(text){const was=vs.on;vsDrop();if(was)vsLeave();vsView.hidden=false;vsNote(text)}
+async function vsStart(host,code){
+ vsDrop();const job=vs.job;vs.host=host;vs.code=code;
+ vsNote(host?'Đang tạo phòng…':'Đang vào phòng…');
+ try{await vsLib()}catch(e){if(job===vs.job)vsNote(VS_BLOCKED);return}
+ if(job!==vs.job)return;
+ let peer;try{peer=vs.peer=host?new Peer(VS_ID+code):new Peer()}catch(e){return vsNote('Trình duyệt này không hỗ trợ đấu online (WebRTC).')}
+ const wait=setTimeout(()=>{if(job===vs.job&&!vs.on)vsFail(VS_BLOCKED)},15000);vs.timers.push(wait);
+ peer.on('open',()=>{
+  if(job!==vs.job)return;
+  if(host){if(!vs.on)vsEnter('Gửi mã '+code+' cho bạn mày, chờ nó vào…')}
+  else if(!vs.conn)vsWire(peer.connect(VS_ID+code,{reliable:true}),job);
+ });
+ if(host)peer.on('connection',c=>{
+  if(job!==vs.job)return;
+  if(vs.conn?.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return}
+  vsWire(c,job);
+ });
+ // chuyển sang app khác gửi mã có thể làm rớt kết nối tới máy chủ ghép trận
+ peer.on('disconnected',()=>{if(job===vs.job&&!peer.destroyed)setTimeout(()=>{if(job===vs.job&&!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)});
+ peer.on('error',e=>{
+  if(job!==vs.job)return;
+  if(e.type==='peer-unavailable')vsFail('Không tìm thấy phòng '+code+'. Kiểm tra lại mã, và chủ phòng phải đang mở game.');
+  else if(e.type==='unavailable-id'){if(!vs.on)vsStart(true,vsNewCode())}
+  else if(!vs.conn?.open){if(!vs.on)vsFail(VS_BLOCKED);else vsStat('⚠️ Mạng chập chờn, đang nối lại…')}
+ });
+}
+function vsWire(c,job){
+ vs.conn=c;
+ c.on('open',()=>{
+  if(job!==vs.job)return;vs.seen=Date.now();
+  if(!vs.on)vsEnter('');
+  vs.n=0;vs.score=[0,0];vs.phase='idle';vs.mine=vs.theirs=null;vs.opp='';
+  vsStat(vs.host?'✅ Bạn đã vào! Bấm "Bắt đầu ván"':'✅ Đã vào phòng, chờ chủ phòng bắt đầu');vsDraw();
+  clearInterval(vs.beat);vs.beat=setInterval(()=>{vsSend({t:'ping'});if(Date.now()-vs.seen>15000&&!vs.lag){vs.lag=true;vsStat('⚠️ Đối thủ đang mất mạng hoặc ẩn app…')}},3000);
+ });
+ c.on('data',d=>{if(job===vs.job&&vs.conn===c)vsData(d)});
+ c.on('close',()=>{
+  if(job!==vs.job||vs.conn!==c)return;
+  if(!vs.host)return vsFail('Chủ phòng đã thoát.');
+  vs.conn=null;clearInterval(vs.beat);vs.timers.forEach(clearTimeout);vs.timers=[];vs.phase='idle';vsStat('Đối thủ đã thoát. Chờ người khác vào bằng mã '+vs.code);vsDraw();
+ });
+}
+const vsNewCode=()=>Array.from({length:6},()=>VS_ABC[rnd(VS_ABC.length)]).join('');
+function vsData(d){
+ if(!d||typeof d!=='object')return;
+ vs.seen=Date.now();if(vs.lag){vs.lag=false;vsStat('✅ Đối thủ đã quay lại')}
+ if(d.t==='full'){vsFail('Phòng đã đủ 2 người.')}
+ else if(d.t==='round'&&!vs.host){
+  if(Array.isArray(d.scr)&&d.scr.length<=30&&d.scr.every(m=>typeof m==='string'&&/^[RLUDFB]['2]?$/.test(m))&&(d.mode==='game'||d.mode==='timer')&&Number.isInteger(d.n))vsRound(d.n,d.scr,d.mode);
+ }
+ else if(d.t==='go'&&d.n===vs.n){vs.opp='đang giải';vsDraw()}
+ else if(d.t==='done'&&d.n===vs.n&&Number.isFinite(d.ms)&&d.ms>=-1&&vs.theirs===null&&vs.phase!=='idle'){vs.theirs=d.ms;vs.opp='đã xong';vsJudge();vsDraw()}
+}
+function vsEnter(text){
+ vs.on=true;vs.lag=false;vsView.hidden=true;if(tm.open)tmClose();
+ document.body.classList.add('vs');vsBar.hidden=false;setup('3x3');vsStat(text);vsDraw();
+}
+function vsLeave(){
+ vsDrop();if(!vs.on)return;
+ vs.on=false;vs.phase='idle';document.body.classList.remove('vs');vsBar.hidden=true;
+ if(tm.open){tm.scr=[];tmClose()}else setup('3x3');
+}
+function vsStat(t){$('vsstat').textContent=t}
+function vsDraw(){
+ if(!vs.on)return;
+ $('vshead').textContent=(vs.n?'Ván '+vs.n+' · ':'')+'Phòng '+vs.code+' · Mày '+vs.score[0]+' – '+vs.score[1]+' Đối thủ'+(vs.opp&&vs.phase!=='idle'?' ('+vs.opp+')':'');
+ const free=vs.phase==='idle'||(vs.mine!==null&&vs.theirs!==null);
+ $('vsgo').hidden=!(vs.host&&vs.conn?.open&&free);$('vsgo').textContent=vs.n?'▶ Ván mới':'▶ Bắt đầu ván';
+ $('vsgive').hidden=vs.phase==='idle'||vs.mine!==null;
+ $('vsshare').hidden=!!vs.conn?.open;
+ // thanh đấu cao bao nhiêu thì đẩy màn Timer xuống bấy nhiêu
+ $('tmview').style.top=vsBar.offsetHeight+'px';
+}
+// ---- một ván ----
+function vsRound(n,scr,mode){
+ vs.timers.forEach(clearTimeout);vs.timers=[];
+ vs.n=n;vs.scr=scr;vs.mode=mode;vs.mine=vs.theirs=null;vs.opp='đang chuẩn bị';
+ const later=(f,ms)=>vs.timers.push(setTimeout(f,ms));
+ if(mode==='timer'){
+  setup('3x3');vs.phase='solve';tm.scr=scr.slice();tm.run=false;tm.ms=0;tm.shown='';tmCancel();
+  if(!tm.open)tmOpen();else{$('tmscr').textContent=scr.join(' ');tmPictures();tmStats()}
+  vsStat('Trộn khối thật theo scramble, rồi quan sát và giải');vsDraw();return;
+ }
+ if(tm.open){tm.scr=[];tmClose()}
+ setup('3x3');vs.phase='count';vsDraw();
+ for(let i=0;i<3;i++)later(()=>vsStat('Chuẩn bị… '+(3-i)),i*1000);
+ later(()=>{
+  setup('3x3');
+  for(const mv of vs.scr){const[,m,d]=P.btn.find(b=>b[0]===mv[0]);for(let i=0;i<(mv[1]==='2'?2:1);i++)apply(m,d*(mv[1]==="'"?-1:1))}
+  ver++;status();vs.phase='insp';
+  for(let i=0;i<15;i++)later(()=>{if(vs.phase==='insp')vsStat('👀 Quan sát: còn '+(15-i)+' giây (xoay mặt là tính giờ)')},i*1000);
+  later(vsGo,15000);
+ },3000);
+}
+function vsGo(){
+ if(vs.phase!=='insp')return;
+ vs.phase='solve';running=true;start=performance.now();vsStat('🟢 Giải đi!');vsSend({t:'go',n:vs.n});
+}
+// gọi từ done(): mỗi bước xoay của mình trong lúc đấu khối ảo
+function vsMove(entry){
+ if(vs.mode!=='game')return;
+ if(vs.phase==='insp'&&!isRot(entry.m))vsGo();
+ if(vs.phase==='solve'&&solved()){elapsed=performance.now()-start;running=false;vsResult(elapsed)}
+}
+function vsResult(ms){
+ if(!vs.on||vs.mine!==null||(vs.phase!=='solve'&&vs.phase!=='insp'&&vs.phase!=='count'))return;
+ vs.mine=ms<0?-1:Math.round(ms);vs.phase='done';running=false;
+ if(vs.mode==='game'){vs.timers.forEach(clearTimeout);vs.timers=[]}
+ vsSend({t:'done',n:vs.n,ms:vs.mine});
+ vsStat('Mày: '+cut(vs.mine)+' · chờ đối thủ…');vsJudge();vsDraw();
+}
+function vsJudge(){
+ if(vs.mine===null||vs.theirs===null)return;
+ const key=v=>v<0?Infinity:Math.floor(v/10),a=key(vs.mine),b=key(vs.theirs);
+ if(a<b)vs.score[0]++;else if(b<a)vs.score[1]++;
+ vsStat((a<b?'🏆 MÀY THẮNG!':b<a?'😵 Mày thua':'🤝 Hoà')+' Mày '+cut(vs.mine)+' · Đối thủ '+cut(vs.theirs));
+}
+$('vsx').onclick=()=>{if(!vs.on)vsDrop();vsView.hidden=true};
+for(const b of $('vsmodes').children)b.onclick=()=>{vs.pick=b.dataset.m;for(const x of $('vsmodes').children)x.classList.toggle('on',x===b)};
+$('vshost').onclick=()=>vsStart(true,vsNewCode());
+$('vsjoin').onclick=()=>{
+ const code=$('vscode').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(code))return vsNote('Mã phòng gồm 6 ký tự.');
+ vsStart(false,code);
+};
+$('vsgo').onclick=()=>{
+ if(!vs.conn?.open)return;const n=vs.n+1,scr=genScramble();
+ vsSend({t:'round',n,scr,mode:vs.pick});vsRound(n,scr,vs.pick);
+};
+$('vsgive').onclick=()=>{
+ const b=$('vsgive');
+ if(b.textContent!=='Bấm lần nữa'){b.textContent='Bấm lần nữa';setTimeout(()=>b.textContent='🏳 Bỏ cuộc',2500);return}
+ b.textContent='🏳 Bỏ cuộc';tm.run=false;tmCancel();tm.ms=-1;vsResult(-1);
+};
+$('vsshare').onclick=async()=>{
+ const link=/^https?:/.test(location.protocol)?location.origin+location.pathname+'?room='+vs.code:'';
+ const text='Đấu Rubik 1v1 với tao! Mã phòng: '+vs.code+(link?' '+link:'');
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);vsStat('Đã chép mã '+vs.code)}}catch(e){}
+};
+$('vsquit').onclick=vsLeave;
+addEventListener('visibilitychange',()=>{const p=vs.peer;if(!document.hidden&&p&&!p.destroyed&&p.disconnected)p.reconnect()});
+{const room=new URLSearchParams(location.search).get('room');if(room&&/^[A-Za-z0-9]{6}$/.test(room)){$('vscode').value=room.toUpperCase();vsView.hidden=false;vsNote('Bấm "Vào phòng" để đấu.')}}
 function draw(now){
  bareBtn.hidden=!P||!!(P.clock||P.mini);const look=bare?'⬛ Có viền':'🌈 Stickerless';if(bareBtn.textContent!==look)bareBtn.textContent=look;
  if(anim&&now-anim.t0>=(anim.dur||170)){const{m,d,kind}=anim;apply(m,d);anim=null;ver++;if(kind!=='flip'&&kind!=='unflip'&&cubeish()&&isRot(m))rots++;if(kind==='unflip');else if(kind==='flip')history.push({m,d,flip:true});else{status();if(kind!=='solve')guided(m,d);if(kind==='user'||kind==='guide')done({m,d});else count++}}
