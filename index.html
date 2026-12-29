@@ -76,6 +76,13 @@ button.more{width:100%;padding:7px;font-size:12px;margin:-2px 0 8px;opacity:.85}
 #vshead{font-weight:700}#vsstat{min-height:18px;color:#ffd43b;margin:2px 0}
 #vsbar .row{display:flex;gap:6px;margin:0;padding:0}#vsbar button{flex:1;padding:6px 4px;font-size:13px}#vsbar button[hidden]{display:none}
 body.vs #tabs,body.vs .row.act button:not(#keys),body.vs #tmx,body.vs #tmnew,body.vs #tmdel,body.vs #tmclear{display:none}
+#login{position:fixed;inset:0;z-index:60;background:#14161c;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px;overflow-y:auto;text-align:center}
+#login[hidden],#adview[hidden],#tabs button[hidden]{display:none}
+#login input{padding:14px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef;font:16px system-ui;user-select:text;-webkit-user-select:text}
+#login button{padding:14px}#login #lgin{background:#3b5bdb}#login p{margin:0;color:#ffd43b;min-height:20px}#login p.small{color:#99a;font-size:13px}
+#adview{position:fixed;inset:0;z-index:45;background:#14161c;overflow-y:auto;padding:10px 12px;text-align:center}
+#adview .tmtop{display:flex;justify-content:space-between;align-items:center}#adview button{width:auto;flex:none;padding:10px 16px}
+.match{background:#20232c;border-radius:10px;padding:8px;margin:8px 0;line-height:1.6;white-space:pre-wrap}.match small{color:#99a}
 #tmmacrow{display:flex;gap:6px;margin-bottom:6px}#tmmac{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef}#tmview #tmmacrow button{width:auto}
 #btbtn{position:absolute;bottom:4px;left:8px;width:auto;flex:none;padding:6px 10px;font-size:12px;z-index:2}
 </style>
@@ -1012,9 +1019,10 @@ function vsWire(c,job){
  c.on('open',()=>{
   if(job!==vs.job)return;vs.seen=Date.now();
   if(!vs.on)vsEnter('');
+  vs.oname='';vsSend({t:'ping',name:acc.name});
   vs.n=0;vs.score=[0,0];vs.phase='idle';vs.mine=vs.theirs=null;vs.opp='';
   vsStat(vs.host?'✅ Bạn đã vào! Bấm "Bắt đầu ván"':'✅ Đã vào phòng, chờ chủ phòng bắt đầu');vsDraw();
-  clearInterval(vs.beat);vs.beat=setInterval(()=>{vsSend({t:'ping'});if(Date.now()-vs.seen>15000&&!vs.lag){vs.lag=true;vsStat('⚠️ Đối thủ đang mất mạng hoặc ẩn app…')}},3000);
+  clearInterval(vs.beat);vs.beat=setInterval(()=>{vsSend({t:'ping',name:acc.name});if(Date.now()-vs.seen>15000&&!vs.lag){vs.lag=true;vsStat('⚠️ Đối thủ đang mất mạng hoặc ẩn app…')}},3000);
  });
  c.on('data',d=>{if(job===vs.job&&vs.conn===c)vsData(d)});
  c.on('close',()=>{
@@ -1026,13 +1034,13 @@ function vsWire(c,job){
 const vsNewCode=()=>Array.from({length:6},()=>VS_ABC[rnd(VS_ABC.length)]).join('');
 function vsData(d){
  if(!d||typeof d!=='object')return;
- vs.seen=Date.now();if(vs.lag){vs.lag=false;vsStat('✅ Đối thủ đã quay lại')}
+ vs.seen=Date.now();if(d.t==='ping'&&vsName(d.name))vsDraw();if(vs.lag){vs.lag=false;vsStat('✅ Đối thủ đã quay lại')}
  if(d.t==='full'){vsFail('Phòng đã đủ 2 người.')}
  else if(d.t==='round'&&!vs.host){
   if(Array.isArray(d.scr)&&d.scr.length<=30&&d.scr.every(m=>typeof m==='string'&&/^[RLUDFB]['2]?$/.test(m))&&(d.mode==='game'||d.mode==='timer')&&Number.isInteger(d.n))vsRound(d.n,d.scr,d.mode);
  }
  else if(d.t==='go'&&d.n===vs.n){vs.opp='đang giải';vsDraw()}
- else if(d.t==='done'&&d.n===vs.n&&Number.isFinite(d.ms)&&d.ms>=-1&&vs.theirs===null&&vs.phase!=='idle'){vs.theirs=d.ms;vs.opp='đã xong';vsJudge();vsDraw()}
+ else if(d.t==='done'&&d.n===vs.n&&Number.isFinite(d.ms)&&d.ms>=-1&&vs.theirs===null&&vs.phase!=='idle'){vs.theirs=d.ms;vsName(d.name);vs.opp='đã xong';vsJudge();vsDraw()}
 }
 function vsEnter(text){
  vs.on=true;vs.lag=false;vsView.hidden=true;if(tm.open)tmClose();
@@ -1043,10 +1051,11 @@ function vsLeave(){
  vs.on=false;vs.phase='idle';document.body.classList.remove('vs');vsBar.hidden=true;
  if(tm.open){tm.scr=[];tmClose()}else setup('3x3');
 }
+function vsName(n){if(typeof n!=='string'||!n||n.length>16||n===vs.oname)return false;vs.oname=n;return true}
 function vsStat(t){$('vsstat').textContent=t}
 function vsDraw(){
  if(!vs.on)return;
- $('vshead').textContent=(vs.n?'Ván '+vs.n+' · ':'')+'Phòng '+vs.code+' · Mày '+vs.score[0]+' – '+vs.score[1]+' Đối thủ'+(vs.opp&&vs.phase!=='idle'?' ('+vs.opp+')':'');
+ $('vshead').textContent=(vs.n?'Ván '+vs.n+' · ':'')+'Phòng '+vs.code+' · Mày '+vs.score[0]+' – '+vs.score[1]+' '+(vs.oname||'Đối thủ')+(vs.opp&&vs.phase!=='idle'?' ('+vs.opp+')':'');
  const free=vs.phase==='idle'||(vs.mine!==null&&vs.theirs!==null);
  $('vsgo').hidden=!(vs.host&&vs.conn?.open&&free);$('vsgo').textContent=vs.n?'▶ Ván mới':'▶ Bắt đầu ván';
  $('vsgive').hidden=vs.phase==='idle'||vs.mine!==null;
@@ -1089,13 +1098,14 @@ function vsResult(ms){
  if(!vs.on||vs.mine!==null||(vs.phase!=='solve'&&vs.phase!=='insp'&&vs.phase!=='count'))return;
  vs.mine=ms<0?-1:Math.round(ms);vs.phase='done';running=false;
  if(vs.mode==='game'){vs.timers.forEach(clearTimeout);vs.timers=[]}
- vsSend({t:'done',n:vs.n,ms:vs.mine});
+ vsSend({t:'done',n:vs.n,ms:vs.mine,name:acc.name});
  vsStat('Mày: '+cut(vs.mine)+' · chờ đối thủ…');vsJudge();vsDraw();
 }
 function vsJudge(){
  if(vs.mine===null||vs.theirs===null)return;
  const key=v=>v<0?Infinity:Math.floor(v/10),a=key(vs.mine),b=key(vs.theirs);
  if(a<b)vs.score[0]++;else if(b<a)vs.score[1]++;
+ accReport();
  vsStat((a<b?'🏆 MÀY THẮNG!':b<a?'😵 Mày thua':'🤝 Hoà')+' Mày '+cut(vs.mine)+' · Đối thủ '+cut(vs.theirs));
 }
 $('vsx').onclick=()=>{if(!vs.on)vsDrop();vsView.hidden=true};
@@ -1123,6 +1133,99 @@ $('vsshare').onclick=async()=>{
 $('vsquit').onclick=vsLeave;
 addEventListener('visibilitychange',()=>{const p=vs.peer;if(!document.hidden&&p&&!p.destroyed&&p.disconnected)p.reconnect()});
 {const room=new URLSearchParams(location.search).get('room');if(room&&/^[A-Za-z0-9]{6}$/.test(room)){$('vscode').value=room.toUpperCase();vsView.hidden=false;vsNote('Bấm "Vào phòng" để đấu.')}}
+// ===== Tài khoản (lưu trên máy) + trang admin =====
+const ADMIN='Noobker',API='/api/tran';
+const acc={name:'',admin:false,pass:''};
+const accList=()=>{try{const o=JSON.parse(load('wca-accs'));return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const accKey=n=>'u:'+n.toLowerCase();
+async function accHash(salt,pw){
+ const s=salt+'|'+pw;
+ if(crypto.subtle)return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return'f'+(h>>>0).toString(16);
+}
+async function apiCall(o){
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+ let d=null;try{d=await r.json()}catch(e){}
+ return{status:r.status,d};
+}
+const login=document.createElement('form');login.id='login';
+login.innerHTML=`<h2>🧊 Rubik WCA</h2>
+<input id="lgname" maxlength="16" placeholder="Tên" autocomplete="username" aria-label="Tên">
+<input id="lgpass" type="password" maxlength="64" placeholder="Mật khẩu" autocomplete="current-password" aria-label="Mật khẩu">
+<button id="lgin" type="submit">Đăng nhập</button><button id="lgup" type="button">Đăng ký</button>
+<p id="lgmsg" role="alert"></p>
+<p class="small">Tài khoản chỉ lưu trên máy này. Khi đấu 1v1, tên và thời gian của bạn được gửi cho admin.</p>`;
+document.body.append(login);
+const lgNote=t=>$('lgmsg').textContent=t;
+function accEnter(name,admin,pass){
+ acc.name=name;acc.admin=admin;acc.pass=pass||'';save('wca-user',name);
+ login.hidden=true;$('lgpass').value='';lgNote('');
+ $('usertab').textContent=(admin?'👑 ':'👤 ')+name;$('adtab').hidden=!admin;
+ if(admin)adOpen();
+}
+async function accSubmit(isNew){
+ const name=$('lgname').value.trim().replace(/\s+/g,' '),pw=$('lgpass').value;
+ if(!/^[\p{L}\p{M}\p{N} _.-]{2,16}$/u.test(name))return lgNote('Tên dài 2–16 ký tự, chỉ gồm chữ, số, dấu cách.');
+ if(pw.length<4)return lgNote('Mật khẩu ít nhất 4 ký tự.');
+ if(name.toLowerCase()===ADMIN.toLowerCase()){
+  if(isNew)return lgNote('Tên này dành cho admin.');
+  lgNote('Đang kiểm tra…');
+  try{
+   const{status,d}=await apiCall({act:'list',pass:pw});
+   if(status===200&&d?.rows)return accEnter(ADMIN,true,pw);
+   if(status===401)return lgNote('Sai mật khẩu admin.');
+   if(d?.error==='nopass')return lgNote('Chưa đặt biến ADMIN_PASS trên Netlify (đặt xong phải deploy lại).');
+   return lgNote('Máy chủ admin chưa chạy (lỗi '+status+'). Kiểm tra file tran.mjs và package.json trên GitHub.');
+  }catch(e){return lgNote('Đăng nhập admin chỉ chạy trên web Netlify và cần mạng.')}
+ }
+ const all=accList(),k=accKey(name),u=all[k];
+ if(isNew){
+  if(u)return lgNote('Tên này đã có trên máy, bấm Đăng nhập.');
+  const salt=Math.random().toString(36).slice(2);
+  all[k]={name,salt,hash:await accHash(salt,pw)};save('wca-accs',JSON.stringify(all));
+  return accEnter(name,false);
+ }
+ if(!u)return lgNote('Chưa có tài khoản này trên máy, bấm Đăng ký.');
+ if(await accHash(u.salt,pw)!==u.hash)return lgNote('Sai mật khẩu.');
+ accEnter(u.name,false);
+}
+login.onsubmit=e=>{e.preventDefault();accSubmit(false)};
+$('lgup').onclick=()=>accSubmit(true);
+{const last=load('wca-user');if(last)$('lgname').value=last}
+// ---- trang admin ----
+const adView=document.createElement('div');adView.id='adview';adView.hidden=true;
+adView.innerHTML=`<div class="tmtop"><b>👑 Các trận đấu</b><button id="adx">✕ Đóng</button></div>
+<div class="row"><button id="adload">↻ Tải lại</button></div><p id="admsg"></p><div id="adrows"></div>`;
+document.body.append(adView);
+async function adOpen(){
+ if(!acc.admin)return;adView.hidden=false;$('admsg').textContent='Đang tải…';
+ try{
+  const{status,d}=await apiCall({act:'list',pass:acc.pass});
+  if(status!==200||!d?.rows)throw 0;
+  $('adrows').textContent='';
+  $('admsg').textContent=d.total?`Tổng ${d.total} ván`+(d.total>d.rows.length?`, hiện ${d.rows.length} ván mới nhất`:''):'Chưa có trận nào.';
+  for(const m of d.rows){
+   const box=el('div','',$('adrows'));box.className='match';
+   const key=v=>v<0?Infinity:Math.floor(v/10),win=key(m.ta)<key(m.tb)?m.a:key(m.tb)<key(m.ta)?m.b:'';
+   el('small',new Date(m.at).toLocaleString('vi-VN')+' · phòng '+m.code+' · ván '+m.n+' · '+(m.mode==='timer'?'khối thật':'khối game'),box);
+   el('div',m.a+' '+cut(m.ta)+'  vs  '+cut(m.tb)+' '+m.b,box);
+   el('div',win?'🏆 '+win:'🤝 Hoà',box);
+  }
+ }catch(e){$('admsg').textContent='Không tải được. Kiểm tra mạng rồi bấm Tải lại.'}
+}
+$('adx').onclick=()=>adView.hidden=true;$('adload').onclick=adOpen;
+{const u=document.createElement('button');u.id='usertab';u.textContent='👤';
+ u.onclick=()=>{
+  if(u.dataset.ask){delete u.dataset.ask;vsLeave();if(tm.open)tmClose();adView.hidden=vsView.hidden=true;acc.name=acc.pass='';acc.admin=false;$('adtab').hidden=true;login.hidden=false;return}
+  const t=u.textContent;u.dataset.ask=1;u.textContent='Bấm lần nữa để thoát';setTimeout(()=>{delete u.dataset.ask;u.textContent=t},2500);
+ };
+ const a=document.createElement('button');a.id='adtab';a.textContent='👑 Trận đấu';a.hidden=true;a.onclick=adOpen;
+ $('tabs').prepend(u,a)}
+// chủ phòng gửi kết quả mỗi ván lên web (không chạy thì bỏ qua)
+function accReport(){
+ if(!vs.host||!/^https?:/.test(location.protocol))return;
+ apiCall({act:'add',code:vs.code,n:vs.n,mode:vs.mode,a:acc.name||'?',b:vs.oname||'?',ta:vs.mine,tb:vs.theirs}).catch(()=>{});
+}
 function draw(now){
  bareBtn.hidden=!P||!!(P.clock||P.mini);const look=bare?'⬛ Có viền':'🌈 Stickerless';if(bareBtn.textContent!==look)bareBtn.textContent=look;
  if(anim&&now-anim.t0>=(anim.dur||170)){const{m,d,kind}=anim;apply(m,d);anim=null;ver++;if(kind!=='flip'&&kind!=='unflip'&&cubeish()&&isRot(m))rots++;if(kind==='unflip');else if(kind==='flip')history.push({m,d,flip:true});else{status();if(kind!=='solve')guided(m,d);if(kind==='user'||kind==='guide')done({m,d});else count++}}
