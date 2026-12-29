@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rubik WCA</title>
+<meta name="claude:search" content="Game giải đố 3D với 11 puzzle WCA: Rubik 2x2 đến 7x7, Pyraminx, Megaminx, Skewb, Square-1, Clock, cùng Rubik 4D, Fisher cube 3x3 Real xoay tự do, và xưởng tự lắp khối có tua vít, ốc, keo, nam châm. Vuốt để xoay, có trộn, hoàn tác và bấm giờ. A twisty puzzle simulator with timer.">
+<style>
+#sol p{margin:4px 0;font-size:14px}#sol code{display:block;font:600 16px ui-monospace,monospace;color:#ffd60a;margin:6px 0;max-height:52px;overflow:auto}
+#sol{max-height:38vh;overflow:auto}
+.row.wrap{flex-wrap:wrap}.row.wrap button{flex:1 1 30%;padding:11px 4px}
+[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14161c;color:#eef;font:16px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-around;padding:10px;text-align:center}
+header b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+header span{font-size:12px;opacity:.6}
+#msg{text-align:center;min-height:22px;color:#7ee787;font-weight:600}
+#wrap{flex:1;min-height:0}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+footer{padding:8px;max-width:520px;width:100%;margin:0 auto}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.act{grid-template-columns:repeat(3,1fr)}
+button{background:#2a2e3a;color:#fff;border:0;border-radius:10px;padding:12px 0;font:600 15px system-ui;cursor:pointer;touch-action:manipulation}
+button:active{background:#444a5c}
+.act button{background:#3b5bdb}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:8px;flex:none}
+#tabs button{padding:8px 12px;flex:none}
+#tabs button.on{background:#3b5bdb}
+.row{display:flex}.row button{flex:1}
+#moves button.on{background:#2f9e5b}
+.row.act{display:grid;grid-template-columns:repeat(3,1fr)}.act button{padding:10px 0}
+body.nokeys #moves .alg{display:none}
+#moves button.hint{background:#ffd60a;color:#111}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:2px 0}.strip button{flex:none;min-width:40px;padding:8px 10px}
+.strip button.past{opacity:.35}.strip button.cur{background:#ffd60a;color:#111;outline:2px solid #fff;outline-offset:-2px}
+#sol p.why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sol p.next{color:#ffd60a;font-weight:600}#sol p.bad{color:#ff6b6b;font-weight:600}
+#moves button{padding:8px 0}#moves .row{margin-bottom:5px}
+body.solving footer .row.act{display:none}
+body.solving header{padding:2px}body.solving #tabs{padding:4px 8px}
+body.solving #msg{display:none}
+body.solving .row.wrap button{padding:8px 4px}
+body.solving #sol p.why{-webkit-line-clamp:1}
+.sub{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.sub input{width:72px;font:700 18px system-ui;text-align:center;border-radius:10px;border:1px solid #555;background:#1d2029;color:#ffd60a;padding:8px 4px}.sub button{flex:1;padding:9px 0}
+#trick{display:none;text-align:center;min-height:22px;color:#ffb347;font:600 14px system-ui;padding:0 8px}body.solving #trick{display:block}
+body.lib #trick{display:none}body.lib #wrap{flex:0 0 0}body.lib footer{flex:1;min-height:0;display:flex;flex-direction:column}body.lib #sol{max-height:none;flex:1;min-height:0}
+#sol button.on{background:#2f9e5b}#sol b{display:block;margin:8px 0 4px}
+button.case{display:block;width:100%;text-align:left;padding:8px 10px;margin-bottom:6px}button.case code{margin:0 0 2px}button.case small{font-weight:400;font-size:12px;opacity:.7}
+.tabbar{display:flex;gap:5px;margin-bottom:5px;flex:none}.tabbar button{flex:1;padding:9px 2px;font-size:13px}
+body.lib #sol{display:flex;flex-direction:column;overflow:hidden}.cases{flex:1;min-height:0;overflow:auto}
+button.case{display:flex;gap:10px;align-items:center}button.case svg{width:76px;height:76px;flex:none}button.case span{min-width:0}button.case code{display:block;max-height:none}button.case small{display:block;line-height:1.35}
+button.case i{display:flex;flex:none}button.case i svg{width:64px;height:72px}button.case strong{display:block;color:#ffd60a;font-size:14px}
+button.more{width:100%;padding:7px;font-size:12px;margin:-2px 0 8px;opacity:.85}.alts{margin:0 0 10px 14px}.alts button{display:block;width:100%;text-align:left;margin-bottom:4px;padding:7px 10px}.alts code{display:block;max-height:none}.alts small{display:block}
+#flat{position:absolute;top:4px;right:8px;width:auto;flex:none;padding:7px 12px;font-size:13px;z-index:2}
+#bare{position:absolute;top:4px;left:8px;width:auto;flex:none;padding:7px 12px;font-size:13px;z-index:2}
+#tmview{position:fixed;inset:0;z-index:20;background:#14161c;overflow-y:auto;padding:10px 12px;text-align:center}
+#tmview[hidden],#tmmacrow[hidden]{display:none}
+#tmview .tmtop{display:flex;justify-content:space-between;align-items:center}#tmview .tmtop button{width:auto;flex:none}
+#tmview button{padding:10px 8px;width:100%}#tmview p{margin:8px 0;font-size:14px;line-height:1.5}
+#tmview #tmscr{font:700 21px ui-monospace,monospace;line-height:1.6;word-spacing:4px;user-select:text;-webkit-user-select:text}
+#tmpad{border-radius:16px;background:#20232c;padding:26px 0;touch-action:none;cursor:pointer}
+#tmpad b{font:700 64px system-ui;font-variant-numeric:tabular-nums}#tmpad.hold b{color:#ff4d5a}#tmpad.ready b{color:#22e06b}
+#tmnote{display:block;font:600 18px system-ui;min-height:22px}
+#tmpics{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0}#tmpics svg{width:50%;max-height:150px}
+#tmcancel{display:none}
+#tmview.insp #tmpad{position:fixed;inset:0;z-index:30;border-radius:0;background:#14161c;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+#tmview.insp #tmpad b{font-size:150px}#tmview.insp #tmnote{font-size:30px}
+#tmview.insp #tmcancel:not([hidden]){display:block;width:auto;position:absolute;bottom:24px;padding:12px 30px}
+#tmmacrow{display:flex;gap:6px;margin-bottom:6px}#tmmac{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef}#tmview #tmmacrow button{width:auto}
+#btbtn{position:absolute;bottom:4px;left:8px;width:auto;flex:none;padding:6px 10px;font-size:12px;z-index:2}
+</style>
+</head>
+<body>
+<div id="tabs"></div>
+<header>
+<div><b id="time">0.00</b><span>Thời gian</span></div>
+<div><b id="count">0</b><span>Số bước</span></div>
+<div><b id="tps">--</b><span>TPS</span></div>
+<div><b id="best">--</b><span>Kỷ lục</span></div>
+</header>
+<div id="msg"></div><div id="trick"></div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<footer>
+<div id="sol"></div>
+<div id="moves"></div>
+<div class="row act"><button id="mix">Trộn</button><button id="undo">Hoàn tác</button><button id="reset">Làm lại</button><button id="auto">🧠 Tự giải</button><button id="self">🙋 Mình giải</button><button id="keys">🙈 Ẩn R U</button><button id="human" >🧍 Giải như người thật</button><button id="f2l">📖 Công thức</button></div>
+</footer>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>mul(a,1/Math.hypot(...a)),mean=p=>mul(p.reduce(add,[0,0,0]),1/p.length),TAU=Math.PI*2;
+const rot=(v,k,t)=>{const c=Math.cos(t),s=Math.sin(t);return add(add(mul(v,c),mul(cross(k,v),s)),mul(k,dot(k,v)*(1-c)))};
+function clip(p,k,d){const out=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],x=dot(k,a)-d,y=dot(k,b)-d;if(x<=1e-7)out.push(a);if(x*y<0&&Math.abs(x)>1e-7&&Math.abs(y)>1e-7)out.push(add(a,mul(sub(b,a),x/(x-y))))});return out}
+const area=p=>{let s=[0,0,0];for(let i=1;i<p.length-1;i++)s=add(s,cross(sub(p[i],p[0]),sub(p[i+1],p[0])));return Math.hypot(...s)/2};
+function section(planes,k,d){const u=unit(cross(k,Math.abs(k[0])<.9?[1,0,0]:[0,1,0])),v=cross(k,u),o=mul(k,d);let p=[[-6,-6],[6,-6],[6,6],[-6,6]].map(([i,j])=>add(o,add(mul(u,i),mul(v,j))));for(const f of planes)if(p.length)p=clip(p,f.n,f.d);return p}
+function convex(planes,cuts){
+ const items=[];
+ planes.forEach((f,i)=>{
+  let polys=[section(planes.filter((_,j)=>j!==i),f.n,f.d)];
+  for(const c of cuts)polys=polys.flatMap(p=>[clip(p,c.k,c.d),clip(p,mul(c.k,-1),-c.d)].filter(q=>q.length>2&&area(q)>1e-4));
+  polys.forEach(p=>items.push({faces:[{pts:p,c:f.c}]}));
+ });
+ return items;
+}
+const C6=['#ff1533','#ff7b00','#ffffff','#fff200','#00d93a','#005bff'];
+const CUBE=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map((n,i)=>({n,d:1,c:C6[i]}));
+function nxn(N){
+ const axes=[[1,0,0],[0,1,0],[0,0,1]],cuts=[],moves=[],btn=[];
+ for(const k of axes)for(let i=1;i<N;i++)cuts.push({k,d:-1+2*i/N});
+ for(const k of axes)for(let i=0;i<N;i++)moves.push({k,lo:i?-1+2*i/N:-9,hi:i<N-1?-1+2*(i+1)/N:9,a:TAU/4});
+ 'R0+ L0- U1+ D1- F2+ B2-'.split(' ').forEach(t=>{const m=moves[+t[1]*N+(t[2]==='+'?N-1:0)];btn.push([t[0],m,t[2]==='+'?-1:1])});
+ return{planes:CUBE,items:convex(CUBE,cuts),moves,btn,noFace:true,len:[0,0,11,25,45,60,80,100][N]};
+}
+function pyraminx(){
+ const R=1.9,r=R/3,s=Math.sqrt(8)/3;
+ const V=[[0,1,0],...[30,150,270].map(a=>[s*Math.cos(a*TAU/360),-1/3,s*Math.sin(a*TAU/360)])];
+ const planes=V.map((v,i)=>({n:mul(v,-1),d:r,c:['#fff200','#005bff','#ff1533','#00d93a'][i]}));
+ const cuts=V.flatMap(k=>[{k,d:r/3},{k,d:5*r/3}]),moves=[],btn=[];
+ const names=['U','R','L','B'];
+ V.forEach((k,i)=>{const big={k,lo:r/3,hi:9,a:TAU/3},tip={k,lo:5*r/3,hi:9,a:TAU/3,tip:true};moves.push(big,tip);btn.push([names[i],big,-1],[names[i].toLowerCase(),tip,-1])});
+ return{planes,items:convex(planes,cuts),moves,btn,len:11,pyra:true};
+}
+function skewb(){
+ const K=[[1,1,1],[-1,1,1],[1,1,-1],[1,-1,1]].map(unit);
+ const moves=K.flatMap(k=>[k,mul(k,-1)]).map(k=>({k,lo:0,hi:9,a:TAU/3}));
+ return{planes:CUBE,items:convex(CUBE,K.map(k=>({k,d:0}))),moves,btn:[['R',moves[7],-1],['U',moves[5],-1],['L',moves[3],-1],['B',moves[4],-1]],len:11};
+}
+function megaminx(){
+ const p=(1+Math.sqrt(5))/2,t=Math.atan2(p,1),N=[];
+ for(const a of[1,-1])for(const b of[1,-1])for(const v of[[0,a,b*p],[b*p,0,a],[a,b*p,0]]){const u=unit(v);N.push([u[0],u[1]*Math.cos(t)+u[2]*Math.sin(t),-u[1]*Math.sin(t)+u[2]*Math.cos(t)])}
+ N.sort((a,b)=>b[1]-a[1]);
+ const cols=['#ffffff','#ff1533','#00d93a','#8b3fd1','#fff200','#005bff','#ff7b00','#8ddc3c','#ff8fc7','#f3e3a5','#5cc8ff','#8a8f99'];
+ const planes=N.map((n,i)=>({n,d:1.4,c:cols[i]}));
+ const moves=N.map(k=>({k,lo:1.4*.68,hi:9,a:TAU/5}));
+ return{planes,items:convex(planes,moves.map(m=>({k:m.k,d:m.lo}))),moves,btn:[['U',moves[0],-1]],len:70};
+}
+function fisher(){
+ const h=Math.SQRT1_2,d=Math.SQRT2/3,items=[],moves=[];
+ const AX=[{k:[h,0,h],d},{k:[0,1,0],d:1/3},{k:[h,0,-h],d}];
+ const slab=(x,i)=>[i?(i===1?-x.d:x.d):-9,i<2?(i?x.d:-x.d):9];
+ for(const x of AX)for(let i=0;i<3;i++){const[lo,hi]=slab(x,i);moves.push({k:x.k,lo,hi,a:TAU/4})}
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){
+  const planes=CUBE.slice();
+  [a,b,c].forEach((i,j)=>{const x=AX[j],[lo,hi]=slab(x,i);if(hi<9)planes.push({n:x.k,d:hi,c:null});if(lo>-9)planes.push({n:mul(x.k,-1),d:-lo,c:null})});
+  const faces=planes.map((f,i)=>{let pts=section(planes.filter((_,j)=>j!==i),f.n,f.d);return{pts,c:f.c}}).filter(f=>f.pts.length>2&&area(f.pts)>1e-4);
+  if(faces.some(f=>f.c))items.push({faces});
+ }
+ const btn=[['R',moves[2],-1],['L',moves[0],1],['U',moves[5],-1],['D',moves[3],1],['F',moves[6],-1],['B',moves[8],1]];
+ return{items,moves,btn,shape:true,noFace:true,len:25};
+}
+function square1(){
+ const t=Math.tan(Math.PI/12),items=[],H=1/3,BLK=null;
+ const SIDE={0:'#ff1533',90:'#00d93a',180:'#ff7b00',270:'#005bff'};
+ function prism(poly,sides,y0,y1,top,bot){
+  const faces=[{pts:poly.map(([x,z])=>[x,y1,z]),c:top},{pts:poly.map(([x,z])=>[x,y0,z]),c:bot}];
+  poly.forEach(([x,z],i)=>{const[a,b]=poly[(i+1)%poly.length];faces.push({pts:[[x,y0,z],[a,y0,b],[a,y1,b],[x,y1,z]],c:sides[i]??BLK})});
+  items.push({faces});
+ }
+ for(const[y0,y1,top,bot]of[[H,1,'#fff200',BLK],[-1,-H,BLK,'#ffffff']]){
+  const turn=(pt,q)=>{for(let i=0;i<q;i++)pt=[-pt[1],pt[0]];return pt};
+  for(let q=0;q<4;q++){
+   prism([[0,0],[1,-t],[1,t]].map(v=>turn(v,q)),{1:SIDE[q*90]},y0,y1,top,bot);
+   prism([[0,0],[1,t],[1,1],[t,1]].map(v=>turn(v,q)),{1:SIDE[q*90],2:SIDE[(q*90+90)%360]},y0,y1,top,bot);
+  }
+ }
+ prism([[t,1],[-1,1],[-1,-1],[-t,-1]],{0:SIDE[90],1:SIDE[180],2:SIDE[270]},-H,H,BLK,BLK);
+ prism([[-t,-1],[1,-1],[1,1],[t,1]],{0:SIDE[270],1:SIDE[0],2:SIDE[90]},-H,H,BLK,BLK);
+ const k=unit([1,0,-t]);
+ const U={k:[0,1,0],lo:H,hi:9,a:TAU/12},D={k:[0,-1,0],lo:H,hi:9,a:TAU/12},S={k,lo:0,hi:9,a:TAU/2,slash:true};
+ return{items,moves:[U,D,S],btn:[['U',U,-1],['D',D,-1],['/',S,1]],sq:true,shape:true};
+}
+const LIST={'2x2':()=>nxn(2),'3x3':()=>nxn(3),'4x4':()=>nxn(4),'5x5':()=>nxn(5),'6x6':()=>nxn(6),'7x7':()=>nxn(7),'Pyraminx':pyraminx,'Megaminx':megaminx,'Skewb':skewb,'Square-1':square1,'Clock':()=>({clock:true}),'Clock Real':()=>({clock:true,real2:true,soft:true}),'4D':()=>cube4(),'2x2x2x2':()=>cube4(true),'Fisher':fisher,'3x3 Real':()=>({...nxn(3),free:true,len:25}),'Tự lắp':()=>shop??=build()};
+let name='3x3',P,yaw=-.6,pitch=.5,queue=[],anim=null,history=[],count=0,armed=false,running=false,start=0,elapsed=0,polys=[],best=0,drag=null;
+let rots=0,front,back,pins,ang=[0,0,0],axisOn=0;
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const say=t=>$('msg').textContent=t;
+function setup(n){
+ closeSol();name=n;folded=false;fold=0;P=LIST[n]();P.real=P.free&&!P.diy;if(is3())P.vpos=[...Array(54).keys()];$('auto').hidden=!!(P.mini);$('self').hidden=!!(P.mini||P.clock);$('human').hidden=!!(P.mini||P.clock||P.diy);$('f2l').hidden=!is3();$('keys').hidden=!!P.clock;$('human').style.gridColumn=is3()?'span 2':'1/-1';ver++;ang=Array(P?.layers||3).fill(0);axisOn=0;tween=null;flying=[];queue=[];anim=null;history=[];count=0;armed=running=false;elapsed=0;drag=null;polys=[];
+ front=Array(9).fill(0);back=Array(9).fill(0);pins=[1,1,1,1];shown=null;
+ if(P.clock){yaw=-.35;pitch=.28}
+ best=+load('wca-best-'+n)||0;save('wca-last',n);
+ [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.textContent===n));
+ buttons();say(P.clock?'Chạm chốt để bật/tắt, vuốt bánh xe: xuống = theo chiều kim, lên = ngược lại; vuốt chỗ trống để ngắm':P.d4?'Vuốt trên một cụm màu để xoay cụm đó':'Vuốt trên khối để xoay, vuốt ngoài để đổi góc');
+ status();if(P.diy)say(shopHint());
+ mg=null;if(P.mini)say('Mini game xưởng: chọn một trò');document.querySelector('.act').hidden=!!P.mini;
+ if(P.real)setMode(mode);markKeys();showKeys();
+}
+function row(list){const r=document.createElement('div');r.className='row';for(const[t,f]of list){const b=document.createElement('button');b.textContent=t;b.onclick=f;r.append(b)}$('moves').append(r)}
+function buttons(){
+ $('moves').textContent='';
+ if(P.mini){row(Object.entries(MINI).map(([t,k])=>[t,()=>startMini(k)]));return}
+ if(P.diy)return shopButtons();
+ if(P.real){
+  row(Object.keys(MODES).map(n=>[n,()=>setMode(n)]));$('moves').firstChild.classList.add('wrap');
+  if(P.free){rotRow();return}
+  // Normal: hiện lại nút công thức như khối thường
+  const btn=P.btn??[['R',2,-1],['L',0,1],['U',5,-1],['D',3,1],['F',8,-1],['B',6,1]].map(([t,i,d])=>[t,P.moves[i],d]);
+  for(const inv of[1,-1])row(btn.map(([t,m,d])=>[t+(inv<0?"'":''),()=>{const[,vm,vd]=byView()?viewBtn(t):[t,m,d];user(vm,vd*inv)}]));
+  rotRow();return;
+ }
+ if(P.d4){
+  if(folded){for(const inv of[1,-1])row(FOLD.map(([t,m,d])=>[t+(inv<0?"'":''),()=>user(m,d*inv)]));row([['🌀 Mở ra 4D',toggleFold]])}
+  else{cellButtons();row([['Lật ↔',()=>user({a:0,b:3,i:-1},1,'flip')],['Lật ↕',()=>user({a:1,b:3,i:-1},1,'flip')],['📦 Ẩn 4D',toggleFold]])}
+  return}
+ if(P.clock){
+  if(P.real2){row([['Normal',()=>{P.soft=false;snapClock();buttons()}],['Real',()=>{P.soft=true;buttons()}]]);$('moves').firstChild.children[P.soft?1:0].classList.add('on')}
+  row(['UL','UR','DL','DR'].map((t,j)=>['Chốt '+t+' ●',()=>togglePin(viewPin(j))]));pinLabels();
+  row([['🔄 Lật mặt',flipClock]]);
+  return;
+ }
+ for(const inv of[1,-1]){
+  const l=P.btn.filter(b=>inv===1||b[0]!=='/').map(([t,m,d])=>[t+(inv<0?"'":''),()=>{const[,vm,vd]=byView()&&'RLUDFB'.includes(t)?viewBtn(t):[t,m,d];user(vm,vd*inv)}]);
+  row(l);
+ }
+ rotRow();
+}
+const inSlab=(it,m)=>{if(it.core)return false;const d=dot(mean(it.faces.flatMap(f=>f.pts)),m.k);return d>m.lo&&d<m.hi};
+const blocked=m=>m.slash&&P.items.some(it=>{const d=it.faces.flatMap(f=>f.pts).map(p=>dot(p,m.k));return Math.max(...d)>1e-4&&Math.min(...d)<-1e-4});
+function apply(m,d){logMove(m,d);if(isRot(m)&&cubeish())P.ori=(P.ori??I3).map(v=>rot(v,m.k,m.a*d));if(P.vpos)turnV(m,d);if(P.d4)return apply4(m,d);for(const it of P.items.filter(i=>inSlab(i,m)))for(const f of it.faces)f.pts=f.pts.map(p=>rot(p,m.k,m.a*d))}
+function user(m,d,kind='user'){
+ if(anim)return false;
+ if(sol&&!sol.guide&&kind!=='solve')closeSol();
+ if(blocked(m)){say('Kẹt! Xoay U hoặc D cho thẳng khe cắt đã');return false}
+ anim={m,d,kind,t0:performance.now()};if(kind==='solve'&&sol)trick(fingerTrick({m,d},sol.queue));return true;
+}
+let ROTS;
+function solved(){
+ // Mirror: giải xong ở hướng nào cũng tính
+ if(P.vpos&&P.box&&P.box!==CUBE){
+  if(!ROTS){ROTS=new Set([String([...Array(54).keys()])]);const seen=[[...Array(54).keys()]];for(const v of seen)for(const a of[0,1,2]){const n=S.turn(v,a,[-1,0,1],1),k=String(n);if(!ROTS.has(k)){ROTS.add(k);seen.push(n)}}}
+  return ROTS.has(String(P.vpos));
+ }
+ if(P.clock)return[...front,...back].every(v=>P.soft?Math.min(v,12-v)<.25:v===0);
+ if(P.d4){const s4={};return P.items.every(it=>(s4[it.n.join()]??=it.c)===it.c)}
+ const seen={};
+ return P.items.every(it=>{if(it.core)return true;if(it.on===false)return false;const ref=P.shape?mean(it.faces.flatMap(f=>f.pts)):[0,0,0];return it.faces.every(f=>{
+  if(!f.c)return true;
+  let n=unit(cross(sub(f.pts[1],f.pts[0]),sub(f.pts[2],f.pts[0])));if(dot(n,sub(mean(f.pts),ref))<0)n=mul(n,-1);
+  const off=dot(n,f.pts[0]);if(P.shape&&!(P.box||CUBE).some(b=>dot(b.n,n)>.99&&Math.abs(off-b.d)<.02))return false;if(P.shape&&Math.max(...n.map(Math.abs))<.99)return false;
+  const key=n.map(v=>Math.round(v*50)|0).join();return(seen[key]??=f.c)===f.c})});
+}
+function done(entry){
+ history.push(entry);count++;
+ if(!armed)return;
+ if(!running){running=true;start=performance.now()}
+ if(solved()){
+  elapsed=performance.now()-start;running=armed=false;
+  if(!best||elapsed<best){best=elapsed;save('wca-best-'+name,best)}
+  say('🎉 Giải xong! '+(elapsed/1000).toFixed(2)+' giây');
+ }
+}
+// Clock: chốt 0=UL 1=UR 2=DL 3=DR (nhìn từ mặt trước)
+const BLOCK=[[0,1,3,4],[1,2,4,5],[3,4,6,7],[4,5,7,8]],CORNER=[0,2,6,8],MIR=[2,1,0,5,4,3,8,7,6];
+function wheel(w,d,p=pins){
+ logMove('c'+w+p.join(''),d);spin[w]-=d*.5;
+ const up=!!p[w],set=new Set(p.flatMap((v,i)=>!!v===up?BLOCK[i]:[]));
+ if(up)for(const i of set){front[i]=(front[i]+d+12)%12;if(CORNER.includes(i))back[MIR[i]]=(back[MIR[i]]-d+12)%12}
+ else for(const i of set){const j=MIR[i];back[j]=(back[j]-d+12)%12;if(CORNER.includes(i))front[i]=(front[i]+d+12)%12}
+}
+// Clock Real: kim dừng đâu nằm đó; chỉ bấm chốt được khi mọi kim đã gần khớp nấc
+// gom các lần vuốt kể từ lần khớp trước: quay lại mốc rồi quay đúng số nấc đã làm tròn
+const clockRuns=()=>{const sum={};for(const[k,d]of(P.log??[]).slice(P.mark))sum[k]=(sum[k]??0)+d;return Object.entries(sum)};
+function snapClock(){
+ if(!P.base)return;
+ const runs=clockRuns();P.log.length=P.mark;[front,back]=P.base;P.base=null;
+ for(const[k,d]of runs){const n=Math.round(d);if(n)wheel(+k[1],n,[...k.slice(2)].map(Number))}
+ for(const h of history)h.d=Math.round(h.d);ver++;
+}
+function togglePin(i){
+ if(P.soft){
+  if(P.base&&clockRuns().some(([,d])=>Math.abs(d-Math.round(d))>.2))return say('⛔ Kẹt chốt! Bánh xe chưa vào nấc, vuốt chỉnh thêm');
+  snapClock();
+ }
+ pins[i]^=1;pinLabels();ver++;
+}
+// ===== Square-1: cây BSP để vẽ đúng thứ tự =====
+function bsp(list){
+ if(!list.length)return;
+ const root=list[list.length>>1],n=root.n,d=dot(n,root.pts[0]),front=[],back=[],on=[root];
+ for(const f of list){
+  if(f===root)continue;
+  const s=f.pts.map(p=>dot(n,p)-d),hi=Math.max(...s)>1e-5,lo=Math.min(...s)<-1e-5;
+  if(!hi&&!lo)on.push(f);else if(!lo)front.push(f);else if(!hi)back.push(f);
+  else for(const[k,off,arr]of[[n,d,back],[mul(n,-1),-d,front]]){
+   const pts=clip(f.pts,k,off);
+   if(pts.length>2)arr.push({...f,pts,ins:f.ins&&clip(f.ins,k,off)});
+  }
+ }
+ const near=dot(n,camera())>d;
+ bsp(near?back:front);
+ for(const f of on){const q=f.pts.map(project);fill(q,bare?(f.c?dim(f.c):coreOf(f.it)):'#0b0b0d');if(f.c){if(bare)soft(q,f.c,.06);else if(f.ins.length>2)soft(f.ins.map(project),f.c,.22);polys.push({q,it:f.it,n:f.n,mid:f.mid})}}
+ bsp(near?front:back);
+}
+function sqScene(angle){
+ const cam=camera(),list=[],free=P.free&&!anim,m=free?P.moves[axisOn*(P.layers||3)]:anim?.m,now=performance.now();
+ flying=flying.filter(f=>now-f.t0<900);
+ for(const it of P.items){
+  const fly=flying.find(f=>f.it===it);
+  if(it.on===false&&!fly)continue;
+  const c0=mean(it.faces.flatMap(f=>f.pts)),x=dot(c0,m?.k??[0,1,0]);
+  const spin=fly||it.core?0:free?ang[P.moves.slice(0,3).findIndex((_,i)=>{const q=P.moves[axisOn*3+i];return x>q.lo&&x<=q.hi})]||0:m&&inSlab(it,m)?angle:0,t=fly?(now-fly.t0)/900:0,off=fly?add(mul(fly.v,t),[0,-4*t*t,0]):null;
+  const tr=p=>fly?add(rot(sub(p,c0),[.6,.8,0],t*7).map((v,i)=>v+c0[i]),off):spin?rot(p,m.k,spin):p,ref=tr(c0);
+  for(const f of it.faces){
+   const pts=f.pts.map(tr),mid=mean(pts);
+   let n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));if(dot(n,sub(mid,ref))<0)n=mul(n,-1);
+   if(dot(n,sub(cam,mid))<=0)continue;
+   const s=Math.max(.6,1-.035/Math.min(...pts.map(p=>Math.hypot(...sub(p,mid)))));
+   list.push({pts,n,mid,it,c:f.c,ins:f.c&&pts.map(p=>add(mid,mul(sub(p,mid),s)))});
+  }
+ }
+ if(!P.diy)roundOutline(list.flatMap(f=>f.pts.map(project)));
+ bsp(list);
+ if(P.diy)ghosts();
+}
+const status=()=>{if(P.sq)say(blocked(P.moves[2])?'⛔ Đang kẹt':'✅ Có thể xoay /')};
+// ===== Rubik 4D (3x3x3x3) =====
+const C8=[...C6,'#b14cff','#ff77c8'];
+function cube4(small){
+ const items=[],v=small?[-1,1]:[-1,0,1];
+ for(let i=0;i<4;i++)for(const sg of[1,-1])for(const a of v)for(const b of v)for(const c of v){
+  const p=[a,b,c];p.splice(i,0,sg);const n=[0,0,0,0];n[i]=sg;
+  items.push({p,n,c:C8[i*2+(sg<0)]});
+ }
+ return{d4:true,small:!!small,items};
+}
+// khoảng cách giữa các viên và nửa cạnh ô (tính trong một khối con)
+const gap4=()=>P.small?.2:.27,half4=()=>P.small?.17:.1;
+// m: {a,b: mặt phẳng quay, i,s: khối con được xoay (i<0 là xoay cả hình)}
+const hit4=(it,m)=>m.i<0||it.p[m.i]===m.s;
+const rot4=(v,m,t)=>{const r=v.slice(),c=Math.cos(t),s=Math.sin(t);r[m.a]=v[m.a]*c-v[m.b]*s;r[m.b]=v[m.a]*s+v[m.b]*c;return r};
+function apply4(m,d){for(const it of P.items.filter(i=>hit4(i,m))){it.p=rot4(it.p,m,d*Math.PI/2).map(Math.round);it.n=rot4(it.n,m,d*Math.PI/2).map(Math.round)}}
+const to3=v=>{const f=4.2/(2.6-v[3]);return[v[0]*f,v[1]*f,v[2]*f]};
+function scene4(angle){
+ const cam=camera(),m=anim?.m,cubes=[];
+ for(const it of P.items){
+  const spin=m&&hit4(it,m)?angle:0,tr=v=>spin?rot4(v,m,spin):v;
+  const i=it.n.findIndex(v=>v),axes=[0,1,2,3].filter(j=>j!==i),mid=it.p.map((v,j)=>j===i?it.n[i]:v*gap4()),h=half4();
+  if(tr(mid)[3]>.8)continue;
+  const center=to3(tr(mid)),faces=[];
+  for(const u of axes)for(const sg of[-1,1]){
+   const[v,w]=axes.filter(j=>j!==u);
+   const q4=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{const p=mid.slice();p[u]+=sg*h;p[v]+=x*h;p[w]+=y*h;return tr(p)});
+   faces.push(q4);
+  }
+  cubes.push({it,i,center,faces,dist:Math.hypot(...sub(cam,center))});
+ }
+ cubes.sort((a,b)=>b.dist-a.dist);g.strokeStyle='#0b0b0d';g.lineWidth=1;g.lineJoin='round';
+ for(const{it,i,center,faces}of cubes)for(const q4 of faces){
+  const pts=q4.map(to3),mid=mean(pts);
+  let n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));if(dot(n,sub(mid,center))<0)n=mul(n,-1);
+  const see=dot(n,unit(sub(cam,mid)));if(see<=0)continue;
+  const q=pts.map(project);
+  roundPath(q,bare?.14:.28);g.fillStyle=shade(it.c,see);if(bare)g.strokeStyle=dim(it.c);g.fill();g.stroke();
+  polys.push({q,it,i,at:[0,1,2,3].map(j=>q4.reduce((t,p)=>t+p[j],0)/4)});
+ }
+ cellTags();
+}
+// ===== 3x3 Real: tầng bám theo ngón tay, không tự khớp =====
+const DEG=Math.PI/180;
+// cut: độ lệch tối đa vẫn xoay được trục khác (cắt góc)
+const MODES={'Normal':{cut:0,tip:'Normal: xoay khớp đúng 90° như rubik thường'},'Tệ':{cut:2,tip:'Khối tệ: không cắt góc, phải thẳng đúng 90° mới xoay trục khác'},'Thường':{cut:10,tip:'Khối thường: cắt góc khoảng 10°'},'Ngon':{cut:35,tip:'Khối ngon: cắt góc tới 35°'},'Nam châm':{cut:25,snap:true,tip:'Nam châm: buông tay là hút về đúng nấc'},'Trơn':{cut:20,coast:true,tip:'Khối trơn: vuốt mạnh thì tầng còn trôi theo đà'}};
+let mode=MODES[load('wca-mode')]?load('wca-mode'):'Thường',tween=null;
+function setMode(n){
+ mode=n;save('wca-mode',n);tween=null;
+ P.free=n!=='Normal';if(!P.free){ang=Array(P.layers||3).fill(0);tween=null}ver++;buttons();
+ [...$('moves').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',b.textContent===n));
+ say(MODES[n].tip);markKeys();if(sol?.guide)showStep();
+}
+const settle=after=>tween={from:ang.slice(),t0:performance.now(),after};
+function stepTween(){
+ if(!tween)return;const now=performance.now();
+ if(tween.from){
+  const k=Math.min(1,(now-tween.t0)/70);ang=tween.from.map(a=>a*(1-k));
+  if(k===1){const f=tween.after;ang=Array(P?.layers||3).fill(0);tween=null;f?.()}
+ }else{
+  const dt=Math.min(40,now-tween.t);tween.t=now;
+  slide(tween.i,tween.m,tween.v*dt);tween.v*=Math.pow(.994,dt);
+  if(Math.abs(tween.v)<.0004){tween=null;checkReal()}
+ }
+}
+function pickReal(hit,dx,dy){
+ const{it,n,mid}=hit,o=project(mid);let pick=null;
+ P.moves.forEach((mv,i)=>{
+  if(!inSlab(it,mv)||Math.abs(dot(mv.k,n))>.9)return;
+  const v=cross(mv.k,mid),q=project(add(mid,mul(v,.01))),t=[(q[0]-o[0])*100,(q[1]-o[1])*100],len=Math.hypot(...t);
+  if(len<8)return;
+  const s=Math.abs(dx*t[0]+dy*t[1])/len;
+  if(!pick||s>pick.s)pick={i,t,s};
+ });
+ if(!pick)return;
+ const axis=pick.i/(P.layers||3)|0,q={i:pick.i%(P.layers||3),m:P.moves[pick.i],t:pick.t,buf:0,v:0,at:performance.now()};
+ if(axis!==axisOn){
+  if(ang.some(a=>Math.abs(a)>feel().cut*DEG)){say('⛔ Đang kẹt, chỉnh tầng đang lệch cho thẳng đã');return}
+  say(feel().tip);
+  if(ang.some(a=>a))settle(()=>{axisOn=axis;slide(q.i,q.m,q.buf);q.buf=0;if(q.done)releaseReal(q)});
+  else axisOn=axis;
+ }
+ return q;
+}
+function turnReal(r,dx,dy){
+ const d=(dx*r.t[0]+dy*r.t[1])/(r.t[0]**2+r.t[1]**2),now=performance.now();
+ const F=feel();r.v=r.v*.4+d/Math.max(8,now-r.at)*.6;r.at=now;
+ if(P.diy&&Math.abs(r.v)>F.pop&&Math.abs(d)>.02){popPieces(r);drag=null;return}
+ if(tween){r.buf+=d*F.gain;return}
+ slide(r.i,r.m,d*F.gain);
+}
+function slide(i,m,delta){
+ ang[i]+=delta;
+ if(armed&&!running){running=true;start=performance.now()}
+ while(Math.abs(ang[i])>Math.PI/4){
+  const d=Math.sign(ang[i]);apply(m,d);ang[i]-=d*Math.PI/2;ver++;guided(m,d);
+  const last=history[history.length-1];
+  if(last&&last.m===m&&last.d===-d){history.pop();count--}else{history.push({m,d});count++}
+ }
+}
+function releaseReal(r){
+ if(tween){r.done=true;return}
+ const M=feel();
+ if(M.snap)settle(checkReal);
+ else if(M.coast&&performance.now()-r.at<90&&Math.abs(r.v)>.001)tween={i:r.i,m:r.m,v:Math.max(-.02,Math.min(.02,r.v)),t:performance.now()};
+ else checkReal();
+}
+function checkReal(){
+ if(!armed||ang.some(a=>Math.abs(a)>10*DEG)||!solved())return;
+ ang=Array(P?.layers||3).fill(0);elapsed=performance.now()-start;running=armed=false;
+ if(!best||elapsed<best){best=elapsed;save('wca-best-'+name,best)}
+ say('🎉 Giải xong! '+(elapsed/1000).toFixed(2)+' giây');
+}
+// ===== Xưởng tự lắp =====
+let shop=null,tool='Lắp',flying=[];
+function build(){
+ const items=[],cuts=[-1/3,1/3],slab=i=>[i?cuts[i-1]:-9,i<2?cuts[i]:9];
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){
+  const planes=CUBE.slice();
+  [a,b,c].forEach((i,j)=>{const[lo,hi]=slab(i),k=[0,0,0];k[j]=1;if(hi<9)planes.push({n:k,d:hi,c:null});if(lo>-9)planes.push({n:mul(k,-1),d:-lo,c:null})});
+  const faces=planes.map((f,i)=>({pts:section(planes.filter((_,j)=>j!==i),f.n,f.d),c:f.c})).filter(f=>f.pts.length>2&&area(f.pts)>1e-4);
+  const type=faces.filter(f=>f.c).length;
+  if(type)items.push({faces,type,on:false,screw:0,glue:false,mag:false});
+ }
+ const core=CUBE.map((f,i)=>({pts:section(CUBE.filter((_,j)=>j!==i).map(p=>({n:p.n,d:.3})),f.n,.3),c:'#8a8f99'}));
+ items.push({faces:core,type:0,on:true,core:true});
+ return{...nxn(3),items,free:true,shape:true,diy:true,len:25};
+}
+const parts=()=>P.items.filter(i=>i.type),whole=()=>parts().every(i=>i.on);
+const nextType=()=>[1,2,3].find(t=>parts().some(i=>i.type===t&&!i.on));
+function feel(){
+ if(!P.diy)return{...MODES[mode],gain:1,pop:9};
+ const sc=parts().filter(i=>i.type===1).map(i=>i.screw),lo=Math.min(...sc),hi=Math.max(...sc),mags=parts().filter(i=>i.mag).length;
+ return{cut:[35,35,30,20,8,3][hi],gain:[1.2,1.15,1.05,1,.7,.4][hi],pop:[0,.006,.01,.018,.035,9][lo]*(mags===20?1.4:1),snap:mags===20,tip:shopHint()};
+}
+function shopHint(){
+ const t=nextType();
+ if(t)return['','Chạm ô nét đứt để gắn 6 viên tâm','Gắn 12 viên cạnh vào','Gắn 8 viên góc vào'][t];
+ const sc=parts().filter(i=>i.type===1).map(i=>i.screw),lo=Math.min(...sc);
+ if(!lo)return'Chọn 🪛 rồi chạm từng viên tâm để vặn ốc, chưa vặn là rã';
+ const m=parts().filter(i=>i.mag).length;
+ return`Ốc ${lo}–${Math.max(...sc)}/5 · nam châm ${m}/20 · vuốt để xoay`;
+}
+function shopButtons(){
+ const set=t=>{tool=t;ver++;[...$('moves').firstChild.children].forEach(b=>b.classList.toggle('on',b.textContent.endsWith(t)));
+  say({'Lắp':shopHint(),'Keo':'Chạm viên cạnh hoặc góc để bôi keo','Nam châm':'Chạm viên đã bôi keo để dán nam châm','Vặn':'Chạm viên tâm để vặn chặt thêm 1 nấc','Nới':'Chạm viên tâm để nới ra 1 nấc'}[t])};
+ row([['🖐 Lắp','Lắp'],['🧴 Keo','Keo'],['🧲 Nam châm','Nam châm'],['🪛 Vặn','Vặn'],['↩ Nới','Nới']].map(([t,k])=>[t,()=>set(k)]));
+ row([['⏱ Lắp thi',assemblyRace],['⚡ Lắp nhanh (tất cả)',()=>{for(const i of parts()){i.on=true;i.glue=i.mag=i.type>1;if(i.type===1)i.screw=3}ang=Array(P?.layers||3).fill(0);tween=null;ver++;say(shopHint())}]]);
+ set('Lắp');
+}
+function tapShop(f){
+ const it=f.it;if(it.core)return;
+ if(!it.on){
+  const t=nextType();
+  if(tool!=='Lắp')return say('Chọn 🖐 Lắp để gắn viên này');
+  if(it.type!==t)return say(shopHint());
+  it.on=true;
+  if(P.race&&whole()){P.race=false;running=false;elapsed=performance.now()-start;ver++;return say(`🏁 Lắp xong trong ${(elapsed/1000).toFixed(1)} giây!`)}
+ }else if(tool==='Vặn'||tool==='Nới'){
+  if(it.type!==1)return say('Ốc nằm ở viên tâm');
+  it.screw=Math.max(0,Math.min(5,it.screw+(tool==='Vặn'?1:-1)));ver++;return say(`Ốc viên này: ${it.screw}/5 · ${['chưa vặn','rất lỏng','lỏng','vừa','chặt','cứng ngắc'][it.screw]}`);
+ }else if(tool==='Keo'){
+  if(it.type<2)return say('Nam châm gắn vào viên cạnh và góc');it.glue=true;
+ }else if(tool==='Nam châm'){
+  if(!it.glue)return say('Bôi keo trước đã, không thì rớt');it.mag=true;
+ }else return;
+ ver++;say(tool==='Keo'?'Đã bôi keo':tool==='Nam châm'?`Đã dán, được ${parts().filter(i=>i.mag).length}/20`:shopHint());
+}
+function popPieces(q){
+ const d=Math.round(ang[q.i]/(Math.PI/2));ang[q.i]=0;if(d)apply(q.m,d);
+ ang=Array(P?.layers||3).fill(0);tween=null;history=[];
+ const out=parts().filter(i=>i.type>1&&inSlab(i,q.m)).sort(()=>Math.random()-.5).slice(0,2+rnd(3));
+ for(const it of out){it.on=false;flying.push({it,t0:performance.now(),v:mul(mean(it.faces.flatMap(f=>f.pts)),1.6)})}
+ tool='Lắp';shopButtonsRefresh();ver++;say(`💥 Rã khối! Văng ${out.length} viên, chạm ô nét đứt để gắn lại`);
+}
+const shopButtonsRefresh=()=>[...$('moves').firstChild.children].forEach((b,i)=>b.classList.toggle('on',!i));
+function ghosts(){
+ const cam=camera(),t=nextType();
+ for(const it of parts()){
+  for(const f of it.faces){
+   if(!f.c)continue;
+   const mid=mean(f.pts),n=CUBE.find(c=>dot(c.n,mid)>.99).n;
+   if(dot(n,sub(cam,mid))<=0)continue;
+   const q=f.pts.map(project),c=project(mid);
+   if(!it.on&&it.type===t){
+    g.setLineDash([4,4]);g.strokeStyle='#cfd6e6';g.lineWidth=1.5;g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();g.setLineDash([]);
+    polys.push({q,it,n,mid});
+   }else if(it.on&&(tool==='Vặn'||tool==='Nới')&&it.type===1){
+    g.fillStyle='#000';g.font='bold 16px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('🪛'+it.screw,...c);
+   }else if(it.on&&(tool==='Keo'||tool==='Nam châm')&&it.glue){
+    g.fillStyle=it.mag?'#444a55':'#d8a657';g.beginPath();g.arc(...c,6,0,TAU);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();
+   }
+  }
+ }
+ g.textBaseline='alphabetic';
+}
+function drag4(hit,dx,dy){
+ const{it,i,at}=hit,axes=[0,1,2,3].filter(j=>j!==i),o=project(to3(at));let pick=null;
+ for(const[x,y]of[[0,1],[0,2],[1,2]]){
+  const m={a:axes[x],b:axes[y],i,s:it.n[i]},q=project(to3(rot4(at,m,.08))),vx=q[0]-o[0],vy=q[1]-o[1],len=Math.hypot(vx,vy);
+  if(len<.5)continue;
+  const s=(dx*vx+dy*vy)/(len*Math.hypot(dx,dy));
+  if(!pick||Math.abs(s)>Math.abs(pick.s))pick={m,s};
+ }
+ if(pick)user(pick.m,Math.sign(pick.s)||1);
+}
+let VW=1,VH=1,CY=1,SY=0,CP=1,SP=0,ver=0,drawn='';
+function frame(){VW=cv.clientWidth;VH=cv.clientHeight;CY=Math.cos(yaw);SY=Math.sin(yaw);CP=Math.cos(pitch);SP=Math.sin(pitch)}
+function view(v){const x=v[0]*CY+v[2]*SY,z=-v[0]*SY+v[2]*CY;return[x,v[1]*CP-z*SP,v[1]*SP+z*CP]}
+const camera=()=>[-14*CP*SY,14*SP,14*CP*CY];
+function project(v){const q=view(v),S=Math.min(VW,VH)/4.1,f=14/(14-q[2]);return[VW/2+q[0]*S*f,VH/2-q[1]*S*f]}
+const shades={};
+function shade(c,see){const l=Math.round((1-see)*6),k=c+l;return shades[k]??='#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*(1-l*.055)).toString(16).padStart(2,'0')).join('')}
+// đa giác bo góc: mỗi góc cắt một đoạn (theo tỉ lệ cạnh, tối đa max)
+function roundPath(q,k=.3,max=1e9){
+ g.beginPath();const n=q.length;
+ q.forEach((p,i)=>{
+  const a=q[(i+n-1)%n],b=q[(i+1)%n],la=Math.hypot(a[0]-p[0],a[1]-p[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]),cut=Math.min(max,k*la,k*lb);
+  const s=[p[0]+(a[0]-p[0])*cut/(la||1),p[1]+(a[1]-p[1])*cut/(la||1)],e=[p[0]+(b[0]-p[0])*cut/(lb||1),p[1]+(b[1]-p[1])*cut/(lb||1)];
+  i?g.lineTo(...s):g.moveTo(...s);g.quadraticCurveTo(...p,...e);
+ });
+ g.closePath();
+}
+function soft(q,c,k){roundPath(q,k);g.fillStyle=c;g.fill()}
+// bo tròn viền ngoài của cả khối: cắt hình theo bao lồi đã bo góc
+function roundOutline(points,rad=Math.min(VW,VH)*.055){
+ const pts=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const half=list=>{const h=[];for(const p of list){while(h.length>1&&turn(h.at(-2),h.at(-1),p)<=0)h.pop();h.push(p)}h.pop();return h};
+ let hull=[...half(pts),...half(pts.reverse())];
+ // bỏ các điểm gần thẳng hàng để góc bo đủ lớn
+ for(let again=true;again&&hull.length>3;){again=false;for(let i=0;i<hull.length&&hull.length>3;i++){const a=hull.at(i-1),p=hull[i],b=hull[(i+1)%hull.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(Math.abs(turn(a,p,b))/(l||1)<2.5){hull.splice(i,1);again=true}}}
+ if(hull.length<3)return;
+ roundPath(hull,.45,rad);g.clip();
+}
+// Stickerless: nhựa màu liền khối, khe giữa các viên là màu đó sẫm hơn
+let bare=load('wca-bare')==='1';
+const dim=c=>/^#[0-9a-f]{6}$/i.test(c)?shade(c,0):c;
+const coreOf=it=>{const c=it.faces.find(f=>f.c)?.c;return c?dim(c):'#2c2f37'};
+function fill(q,c){g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=g.strokeStyle=c;g.lineJoin='round';g.lineWidth=1;g.fill();g.stroke()}
+function scene(now){
+ const cam=camera();let m=anim?.m,angle=0;
+ if(anim){const k=Math.min(1,(now-anim.t0)/(anim.dur||170));angle=(P.d4?TAU/4:m.a)*anim.d*k*k*(3-2*k)}
+ polys=[];
+ if(P.d4)return fold>0?sceneFold(angle,now):scene4(angle);
+ const free=P.free&&!anim;if(free)m=P.moves[axisOn*(P.layers||3)];
+ const L=P.layers||3,slabs=free?P.moves.slice(axisOn*L,axisOn*L+L).map(q=>[q.lo<-8?-99:q.lo,q.hi>8?99:q.hi]):null,order=slabs?.slice();
+ const groups=m?(free?slabs:[[-99,m.lo],[m.lo,m.hi],[m.hi,99]]):[[-99,99]],k=m?m.k:[0,1,0],cd=dot(cam,k);
+ const gap=([a,b])=>cd<a?a-cd:cd>b?cd-b:0;
+ groups.sort((a,b)=>gap(b)-gap(a));
+ polys=[];
+ if(P.shape)return sqScene(angle);
+ const slabSpin=gr=>free?ang[order.indexOf(gr)]:m&&Math.abs(gr[0]-m.lo)<.01?angle:0;
+ if(!P.diy)roundOutline(groups.flatMap(gr=>{const spin=slabSpin(gr);return P.items.filter(it=>{const d=dot(mean(it.faces.flatMap(f=>f.pts)),k);return d>gr[0]&&d<=gr[1]}).flatMap(it=>it.faces.flatMap(f=>f.pts.map(p=>project(spin?rot(p,k,spin):p))))}));
+ for(const gr of groups){
+  const spin=slabSpin(gr),tr=p=>spin?rot(p,k,spin):p;
+  const list=P.items.filter(it=>{const d=dot(mean(it.faces.flatMap(f=>f.pts)),k);return d>gr[0]&&d<=gr[1]}).map(it=>{const c=mean(it.faces.flatMap(f=>f.pts));return{it,c,w:tr(c)}});
+  if(m&&!P.sq)for(const[d,out]of[[gr[0],-1],[gr[1],1]]){
+   if(Math.abs(d)>50)continue;
+   const q=section(P.planes,k,d).map(tr);
+   if(q.length>2&&dot(mul(k,out),sub(cam,q[0]))>0)fill(q.map(project),'#0b0b0d');
+  }
+  if(P.sq){const lay=o=>o.w[1]>.34?1:o.w[1]<-.34?-1:0,far=o=>Math.hypot(...sub(cam,o.w));list.sort((a,b)=>Math.abs(cam[1]/8-lay(b))-Math.abs(cam[1]/8-lay(a))||far(b)-far(a))}
+  for(const{it,c}of list){
+   const ref=tr(P.sq?c:[0,0,0]);
+   for(const f of it.faces){
+    const pts=f.pts.map(tr),mid=mean(pts);
+    let n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));if(dot(n,sub(mid,ref))<0)n=mul(n,-1);
+    if(dot(n,sub(cam,mid))<=0)continue;
+    const q=pts.map(project);fill(q,bare?(f.c?dim(f.c):coreOf(it)):'#0b0b0d');
+    if(f.c){
+     const rad=Math.min(...pts.map(p=>Math.hypot(...sub(p,mid)))),s=Math.max(.6,1-(bare?.007:.035)/rad);
+     soft(pts.map(p=>project(add(mid,mul(sub(p,mid),s)))),f.c,bare?.14:.3);
+     polys.push({q,it,n,mid});
+    }
+   }
+  }
+ }
+}
+// ===== Clock 3D =====
+const CK=.7,CT=.34,GAP=1.15;
+// tâm mặt số: side 0 = trước, 1 = sau (i đếm theo hướng nhìn của mặt đó)
+const dialAt=(s,i)=>[(i%3-1)*GAP*(s?-1:1),(1-(i/3|0))*GAP];
+const pinAt=i=>[(i%2?1:-1)*GAP/2,(i<2?1:-1)*GAP/2];
+const wheelAt=i=>[(i%2?1:-1)*1.88,(i<2?1:-1)*1.88];
+let spin=[0,0,0,0],shown=null,clockMoving=false;
+const P3=(x,y,z)=>project([x*CK,y*CK,z*CK]);
+const ring=(x,y,z,rad,n=28,turn=0)=>Array.from({length:n},(_,k)=>{const a=k*TAU/n+turn;return P3(x+Math.cos(a)*rad,y+Math.sin(a)*rad,z)});
+const faces3=(nx,ny,nz,p)=>dot([nx,ny,nz],sub(camera(),mul(p,CK)))>0;
+function line3(a,b,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+// hình trụ đứng theo trục z (chốt, bánh xe)
+function cylinder(x,y,z0,z1,rad,side,cap,n=24,turn=0,teeth=false){
+ const rr=k=>teeth&&k%2?rad*.86:rad,pt=(k,z)=>{const a=k*TAU/n+turn;return P3(x+Math.cos(a)*rr(k),y+Math.sin(a)*rr(k),z)};
+ for(let k=0;k<n;k++){const a=(k+.5)*TAU/n+turn,nx=Math.cos(a),ny=Math.sin(a);if(faces3(nx,ny,0,[x+nx*rad,y+ny*rad,(z0+z1)/2]))fill([pt(k,z0),pt(k+1,z0),pt(k+1,z1),pt(k,z1)],shade(side,.45+.55*Math.abs(view([nx,ny,0])[2])))}
+ const top=faces3(0,0,1,[x,y,Math.max(z0,z1)])?Math.max(z0,z1):faces3(0,0,-1,[x,y,Math.min(z0,z1)])?Math.min(z0,z1):null;
+ if(top!==null)fill(Array.from({length:n},(_,k)=>pt(k,top)),cap);
+}
+// thân bo tròn: 4 góc là 4 cung
+const BODY=[[1,1],[1,-1],[-1,-1],[-1,1]].flatMap(([x,y],c)=>Array.from({length:9},(_,k)=>{const a=(c*90+k*90/8)*Math.PI/180;return[x*1.05+Math.sin(a)*.9,y*1.05+Math.cos(a)*.9]}));
+function drawDial(s,i){
+ const z=s?-CT:CT,out=s?-1:1,[x,y]=dialAt(s,i),a=shown[s][i]*TAU/12,m=s?-1:1;
+ // toạ độ trên mặt số: u sang phải, v lên trên (theo người đang nhìn mặt đó)
+ const at=(u,v,lift=.02)=>P3(x+u*m,y+v,z+out*lift);
+ fill(ring(x,y,z+out*.01,.52),s?'#1f3a8a':'#f1f4fb');
+ for(let h=0;h<12;h++){const b=h*TAU/12;line3(at(Math.sin(b)*.43,Math.cos(b)*.43),at(Math.sin(b)*.49,Math.cos(b)*.49),s?'#8fa0d8':'#7a8194',1)}
+ fill(ring(x+0,y+.63,z+out*.02,.055,10),'#ff5a5f');
+ const w=Math.min(VW,VH)/80;
+ line3(at(0,0,.05),at(Math.sin(a)*.4,Math.cos(a)*.4,.05),s?'#fff':'#111',w);
+ fill(ring(x,y,z+out*.06,.08,12),'#ff5a5f');
+}
+function drawClock(){
+ // kim quay mượt tới vị trí mới
+ clockMoving=false;
+ if(!shown)shown=[front.slice(),back.slice()];
+ [front,back].forEach((vals,s)=>vals.forEach((v,i)=>{const d=((v-shown[s][i])%12+18)%12-6;if(Math.abs(d)<.04)shown[s][i]=v;else{shown[s][i]+=d*.35;clockMoving=true}}));
+ const near=faces3(0,0,1,[0,0,CT])?0:faces3(0,0,-1,[0,0,-CT])?1:null;
+ const pins3=s=>{for(let i=0;i<4;i++){const out=s?-1:1,up=s?!pins[i]:!!pins[i],[x,y]=pinAt(i),h=up?.55:.12;const lit=pinUp(i,near===1);cylinder(x,y,out*CT,out*(CT+h),.17,lit?'#fff200':'#7b8190',lit?'#ffe866':'#9aa0ae',16)}};
+ const wheels=()=>{for(let i=0;i<4;i++){const[x,y]=wheelAt(i);cylinder(x,y,-CT-.06,CT+.06,.5,'#c9ced9',pinUp(i,near===1)?'#fff200':'#e4e8f0',24,spin[i],true);
+   for(const z of[CT+.07,-CT-.07])if(faces3(0,0,Math.sign(z),[x,y,z]))fill(ring(x+Math.cos(spin[i])*.22,y+Math.sin(spin[i])*.22,z,.09,10),'#333a48')}};
+ if(near!==null)pins3(1-near);
+ wheels();
+ // thân đồng hồ: cạnh bên rồi tới mặt đang nhìn
+ BODY.forEach((p,k)=>{const q=BODY[(k+1)%BODY.length],n=unit([p[0]+q[0],p[1]+q[1],0]);if(faces3(...n,[(p[0]+q[0])/2,(p[1]+q[1])/2,0]))fill([P3(...p,CT),P3(...q,CT),P3(...q,-CT),P3(...p,-CT)],shade('#3552a8',.3+.7*Math.abs(view(n)[2])))});
+ if(near!==null){
+  fill(BODY.map(p=>P3(...p,near?-CT:CT)),near?'#cfd6e6':'#1f3a8a');
+  for(let i=0;i<9;i++)drawDial(near,i);
+  pins3(near);
+ }
+ g.fillStyle='#8a93a8';g.font='13px system-ui';g.textAlign='left';if(near!==null)g.fillText(near?'Mặt sau':'Mặt trước',10,18);
+}
+const near2=(m,p,rad)=>Math.hypot(m[0]-p[0],m[1]-p[1])<rad;
+function clockHit(m){
+ const unitPx=Math.hypot(...sub([...P3(1,0,0),0],[...P3(0,0,0),0]))||Math.min(VW,VH)/6,out=camera()[2]>0?1:-1;
+ for(let i=0;i<4;i++){const[x,y]=pinAt(i),up=out>0?!!pins[i]:!pins[i];if(near2(m,P3(x,y,out*(CT+(up?.55:.12))),Math.max(16,unitPx*.3)))return{pin:i}}
+ for(let i=0;i<4;i++){const[x,y]=wheelAt(i);if(near2(m,P3(x,y,out*CT),Math.max(28,unitPx*.6)))return{w:i}}
+ return null;
+}
+// tên chốt và trạng thái tính theo mặt đang nhìn: ở mặt sau trái phải đảo, nhô/thụt cũng đảo
+const backView=()=>!flat&&camera()[2]<0;
+const viewPin=j=>backView()?j^1:j;
+const pinUp=(i,back=backView())=>back?!pins[i]:!!pins[i];
+function pinLabels(){[...$('moves').querySelectorAll('button')].forEach(b=>{const t=['UL','UR','DL','DR'],j=t.findIndex(t=>b.textContent.startsWith('Chốt '+t));if(j<0)return;const text='Chốt '+t[j]+(pinUp(viewPin(j))?' ●':' ○');if(b.textContent!==text)b.textContent=text})}
+function flipClock(){
+ const from=yaw,to=Math.cos(yaw)>0?Math.PI+.35:-.35,t0=performance.now();
+ const step=now=>{if(!P.clock)return;const k=Math.min(1,(now-t0)/420);yaw=from+(to-from)*(k*k*(3-2*k));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+// ===== Chế độ 2D: clock phẳng, khối lập phương trải ra 6 mặt =====
+let flat=load('wca-flat')==='1';
+const canFlat=()=>!!P&&(P.clock||P.d4||P.planes===CUBE&&!P.free&&!P.diy&&!P.sq&&!P.mini);
+const isFlat=()=>flat&&canFlat();
+function clockLayout2(){const W=cv.clientWidth,H=cv.clientHeight,R=Math.min(W/4.4,H/8.6);return{W,H,R,faces:[H*.26,H*.74],at:(cy,i)=>[W/2+(i%3-1)*R*1.2,cy+((i/3|0)-1)*R*1.2],wheels:[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y])=>[W/2+x*R*1.85,H*.26+y*R*1.5])}}
+function drawClock2(){
+ const L=clockLayout2(),R=L.R;
+ [front,back].forEach((vals,s)=>{
+  const cy=L.faces[s];
+  g.fillStyle=s?'#cfd6e6':'#1f3a8a';g.beginPath();g.arc(L.W/2,cy,R*2,0,TAU);g.fill();
+  vals.forEach((v,i)=>{
+   const[x,y]=L.at(cy,i),a=v*TAU/12;
+   g.fillStyle=s?'#1f3a8a':'#f1f4fb';g.beginPath();g.arc(x,y,R*.5,0,TAU);g.fill();
+   g.fillStyle='#ff5a5f';g.beginPath();g.arc(x,y-R*.6,R*.06,0,TAU);g.fill();
+   g.strokeStyle=s?'#fff':'#111';g.lineWidth=R*.1;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*R*.4,y-Math.cos(a)*R*.4);g.stroke();
+  });
+  g.fillStyle='#8a93a8';g.font='12px system-ui';g.textAlign='left';g.fillText(s?'Mặt sau':'Mặt trước',8,cy);
+ });
+ L.wheels.forEach(([x,y],i)=>{g.fillStyle=pins[i]?'#fff200':'#666c7a';g.beginPath();g.arc(x,y,R*.4,0,TAU);g.fill();g.fillStyle='#111';g.textAlign='center';g.textBaseline='middle';g.font=`bold ${R*.45}px system-ui`;g.fillText('↕',x,y)});
+ g.textBaseline='alphabetic';
+}
+// mỗi mặt: ô trong hình chữ thập, hướng "sang phải" và "xuống dưới" khi nhìn thẳng vào mặt
+const NET=[['Trên',[0,1,0],[1,0],[1,0,0],[0,0,1]],['Trái',[-1,0,0],[0,1],[0,0,1],[0,-1,0]],['Trước',[0,0,1],[1,1],[1,0,0],[0,-1,0]],['Phải',[1,0,0],[2,1],[0,0,-1],[0,-1,0]],['Sau',[0,0,-1],[3,1],[-1,0,0],[0,-1,0]],['Dưới',[0,-1,0],[1,2],[1,0,0],[0,0,-1]]];
+function drawNet(){
+ polys=[];const W=VW,H=VH,size=Math.min(W/4.15,H/3.15),x0=(W-size*4)/2,y0=(H-size*3)/2;
+ const at=(f,p)=>[x0+(f[2][0]+.5+dot(p,f[3])*.47)*size,y0+(f[2][1]+.5+dot(p,f[4])*.47)*size];
+ for(const f of NET){g.fillStyle="#0b0b0d";g.beginPath();g.roundRect(x0+(f[2][0]+.025)*size,y0+(f[2][1]+.025)*size,size*.95,size*.95,size*.1);g.fill()}
+ for(const it of P.items)for(const face of it.faces){
+  if(!face.c)continue;const mid=mean(face.pts),f=NET.find(f=>dot(mid,f[1])>.97&&face.pts.every(p=>Math.abs(dot(p,f[1])-dot(mid,f[1]))<.03));
+  if(f)soft(face.pts.map(p=>at(f,add(mid,mul(sub(p,mid),bare?.99:.88)))),face.c,bare?.12:.3);
+ }
+ g.fillStyle='#8a93a8';g.font='12px system-ui';g.textAlign='center';
+ // tên mặt: trên/dưới ghi bên cạnh, hàng giữa ghi phía dưới
+ for(const f of NET){const[c,row]=f[2];if(c===1&&row===1)continue;g.fillText(f[0],x0+(c+(row===1?.5:1.4))*size,y0+(row===1?2.18:row+.55)*size)}
+}
+const flatBtn=document.createElement('button');flatBtn.id='flat';cv.parentElement.style.position='relative';cv.parentElement.appendChild(flatBtn);
+flatBtn.onclick=()=>{flat=!flat;save('wca-flat',flat?'1':'0');drag=null;ver++};
+const bareBtn=document.createElement('button');bareBtn.id='bare';cv.parentElement.appendChild(bareBtn);
+bareBtn.onclick=()=>{bare=!bare;save('wca-bare',bare?'1':'0');ver++};
+// ===== Timer Bluetooth QiYi (giao thức tham khảo từ csTimer) =====
+// AES-128 (ECB, khoá 0x77 x16) và CRC-16/MODBUS
+const AES=(()=>{
+ const sbox=[],inv=[],mul2=a=>(a<<1^(a&128?27:0))&255;
+ {let p=1,q=1;do{p^=mul2(p);q^=q<<1;q^=q<<2;q^=q<<4;q&=255;if(q&128)q^=9;const rot=(v,n)=>(v<<n|v>>8-n)&255;sbox[p]=q^rot(q,1)^rot(q,2)^rot(q,3)^rot(q,4)^99}while(p!==1);sbox[0]=99;sbox.forEach((v,i)=>inv[v]=i)}
+ const keys=Array(16).fill(0x77);
+ for(let i=16,rc=1;i<176;i+=4){let t=keys.slice(i-4,i);if(i%16===0){t=[sbox[t[1]]^rc,sbox[t[2]],sbox[t[3]],sbox[t[0]]];rc=mul2(rc)}for(let j=0;j<4;j++)keys[i+j]=keys[i+j-16]^t[j]}
+ const xor=(s,r)=>s.map((v,i)=>v^keys[r*16+i]);
+ const shift=(s,d)=>s.map((v,i)=>s[(i+d*(i%4)*4+16)%16]);
+ const gm=(a,b)=>{let r=0;for(;b;b>>=1,a=mul2(a))if(b&1)r^=a;return r};
+ const mix=(s,m)=>s.map((v,i)=>{const c=i&~3,k=i&3;return gm(s[c],m[(4-k)%4])^gm(s[c+1],m[(5-k)%4])^gm(s[c+2],m[(6-k)%4])^gm(s[c+3],m[(7-k)%4])});
+ return{
+  enc(b){let s=xor(b,0);for(let r=1;r<=10;r++){s=shift(s.map(v=>sbox[v]),1);if(r<10)s=mix(s,[2,3,1,1]);s=xor(s,r)}return s},
+  dec(b){let s=xor(b,10);for(let r=9;r>=0;r--){s=shift(s,-1).map(v=>inv[v]);s=xor(s,r);if(r)s=mix(s,[14,11,13,9])}return s}
+ };
+})();
+const crc16=a=>{let c=0xffff;for(const b of a){c^=b;for(let i=0;i<8;i++)c=c&1?c>>1^0xa001:c>>1}return c};
+const BT_SVC='0000fd50-0000-1000-8000-00805f9b34fb',BT_W='00000001-0000-1001-8001-00805f9b07d0',BT_R='00000002-0000-1001-8001-00805f9b07d0';
+const bt={dev:null,write:null,on:false,run:false,t0:0,pend:false,last:[0,0],wait:0,len:0,buf:[],state:'Chưa kết nối',mac:'',heard:false};
+const be=(a,i,n)=>a.slice(i,i+n).reduce((t,v)=>t*256+v,0);
+function btPackets(sn,ack,cmd,data){
+ const w=(v,n)=>Array.from({length:n},(_,i)=>Math.floor(v/256**(n-1-i))&255);
+ const msg=[...w(sn,4),...w(ack,4),...w(cmd,2),...w(data.length,2),...data];msg.push(...w(crc16(msg),2));
+ const out=[];for(let i=0;i<msg.length;i+=16){const block=msg.slice(i,i+16);while(block.length<16)block.push(1);out.push(new Uint8Array([...(i?[i>>4]:[0,msg.length+2,0x40,0]),...AES.enc(block)]))}
+ return out;
+}
+async function btSend(...a){for(const p of btPackets(...a))await bt.write?.writeValue(p)}
+function btHello(){
+ const mac=bt.mac.split(':').map(x=>parseInt(x,16));
+ if(mac.length!==6||mac.some(v=>!(v>=0&&v<256)))return btSay('Địa chỉ MAC chưa đúng dạng AA:BB:CC:DD:EE:FF');
+ const head=/^QY-Timer-V2-/i.test(bt.dev.name)?[0,0,0,0,0,36,5,0,4,77,20]:[0,0,0,0,0,33,8,0,1,5,90];
+ return btSend(1,0,1,[...head,...mac.reverse()]);
+}
+function btRead(value){
+ let msg=[...new Uint8Array(value.buffer,value.byteOffset,value.byteLength)];
+ if(msg[0]!==bt.wait){bt.wait=0;bt.buf=[];if(msg[0]!==0)return}
+ if(msg[0]===0){bt.len=msg[1]-2;msg=msg.slice(4)}else msg=msg.slice(1);
+ for(let i=0;i<msg.length;i+=16){const block=msg.slice(i,i+16);if(block.length<16){bt.wait=0;bt.buf=[];return}bt.buf.push(...AES.dec(block))}
+ if(bt.buf.length<bt.len){bt.wait++;return}
+ const d=bt.buf.slice(0,bt.len);bt.wait=0;bt.buf=[];
+ const len=be(d,10,2);if(d.length<len+14||crc16(d.slice(0,len+12))!==be(d,len+12,2))return;
+ const sn=be(d,0,4),ack=be(d,4,4),x=d.slice(12,len+12);if(be(d,8,2)!==0x1003)return;
+ if(!bt.heard){bt.heard=true;btSay('Đã kết nối. Đặt tay lên timer để bắt đầu')}
+ if(x[0]===1&&x[1]===1){btStop(be(x,8,4));btSend(ack+1,sn,0x1003,[0])}
+ else if(x[0]===4&&x[1]===4){
+  const state=x[4],ms=be(x,5,4);tm.btState=state;
+  if(state===3){if(!bt.run&&tm.open)tmStartSolve();bt.run=bt.pend=true;bt.t0=performance.now()-ms;running=armed=false;btSay('⏱ Đang chạy')}
+  else if(state===4||state===5){if(bt.pend)btStop(ms)}
+  else{bt.run=false;if(state===0){elapsed=0;tm.ms=0;btSay('Sẵn sàng')}else if(state===1){btSay('👀 Đang quan sát');if(tm.open&&tm.useInsp&&!tm.insp)tmInspect()}else if(state===2)btSay('🟢 Nhấc tay để bắt đầu');else if(state===6)btSay('Timer đã ngắt')}
+ }
+}
+function btStop(ms){
+ bt.run=false;running=armed=false;elapsed=ms;
+ const now=performance.now(),again=!bt.pend&&bt.last[0]===ms&&now-bt.last[1]<5000;bt.pend=false;
+ if(!ms||again)return;bt.last=[ms,now];
+ const val=tm.open?tmPenalty(ms):ms,list=btTimes();list.push(val);save(btKey(),JSON.stringify(list.slice(-100)));
+ if(tm.open){tm.ms=val;newScramble()}
+ btSay('✅ '+cut(val)+(val<0?'':' giây'));btPanel();
+}
+// luật WCA: cắt bỏ phần sau hai chữ số, không làm tròn
+const cut=ms=>ms<0?'DNF':(Math.floor(ms/10+1e-6)/100).toFixed(2);
+const btKey=()=>'wca-bt-'+(tm.open?'timer':name);
+const btTimes=()=>{try{return JSON.parse(load(btKey()))||[]}catch(e){return[]}};
+const ao=(l,n)=>{if(l.length<n)return'--';const m=l.slice(-n).map(v=>v<0?Infinity:v).sort((a,b)=>a-b).slice(1,-1).reduce((a,b)=>a+b,0)/(n-2);return isFinite(m)?(m/1000).toFixed(2):'DNF'};
+function btSay(t){bt.state=t;say(t);const p=$('btstate');if(p)p.textContent=t}
+const BT_HELP='Trình duyệt trong app này không cho dùng Bluetooth. Hãy mở file game (.html) bằng Chrome hoặc Edge trên máy tính hay Android; iPhone thì dùng trình duyệt Bluefy.';
+async function btConnect(){
+ if(!navigator.bluetooth)return btSay(BT_HELP);
+ try{
+  btSay('Đang tìm timer…');
+  const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'QY-Timer'},{namePrefix:'QY-Adapter'}],optionalServices:[BT_SVC],optionalManufacturerData:[0x0504]});
+  bt.dev=dev;bt.heard=false;
+  const tail=/-([0-9A-F]{4})$/.exec(dev.name.trim())?.[1];
+  let mac=load('wca-mac-'+dev.name)||(tail?`CC:${dev.name.startsWith('QY-Adapter')?'A8':'A1'}:00:00:${tail.slice(0,2)}:${tail.slice(2)}`:'');
+  // trình duyệt nào đọc được quảng cáo thì lấy MAC thật
+  if(dev.watchAdvertisements&&!load('wca-mac-'+dev.name))try{
+   const stop=new AbortController();
+   const data=await new Promise((ok,no)=>{dev.onadvertisementreceived=e=>{const v=e.manufacturerData.get(0x0504);if(v)ok(v)};dev.watchAdvertisements({signal:stop.signal}).catch(no);setTimeout(()=>no(),2500)}).finally(()=>stop.abort());
+   if(data.byteLength>=6)mac=[5,4,3,2,1,0].map(i=>data.getUint8(i).toString(16).padStart(2,'0')).join(':').toUpperCase();
+  }catch(e){}
+  bt.mac=mac;btSay('Đang kết nối '+dev.name+'…');
+  dev.addEventListener('gattserverdisconnected',()=>{bt.on=bt.run=false;btSay('Timer đã ngắt kết nối');btPanel()},{once:true});
+  const service=await(await dev.gatt.connect()).getPrimaryService(BT_SVC);
+  bt.write=await service.getCharacteristic(BT_W);const read=await service.getCharacteristic(BT_R);
+  read.addEventListener('characteristicvaluechanged',e=>btRead(e.target.value));await read.startNotifications();
+  bt.on=true;running=armed=false;elapsed=0;btSay('Đã nối '+dev.name+'. Chờ tín hiệu từ timer (bật/đặt tay lên timer)');
+  await btHello();btPanel();
+ }catch(e){btSay(e.name==='SecurityError'?BT_HELP:e.name==='NotFoundError'?'Chưa chọn timer nào':'Không kết nối được: '+e.message)}
+}
+function btPanel(open){
+ if(tm.open)return tmStats();
+ if(!open&&!$('btstate'))return;
+ if(open){closeSol();$('moves').hidden=true}
+ const box=$('sol');box.textContent='';
+ const l=btTimes(),p=el('p',bt.state,box);p.id='btstate';
+ el('p',`Lần giải: ${l.length} · Tốt nhất: ${l.some(v=>v>0)?cut(Math.min(...l.filter(v=>v>0))):'--'} · ao5: ${ao(l,5)} · ao12: ${ao(l,12)}`,box);
+ if(l.length)el('p',l.slice(-8).reverse().map(cut).join('   '),box);
+ if(bt.on){
+  const input=document.createElement('input');input.value=bt.mac;input.id='btmac';input.style.cssText='width:100%;padding:8px;margin:4px 0;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef';
+  el('p','Nếu timer không phản hồi, sửa MAC rồi bấm Gửi lại:',box);box.append(input);
+ }
+ btns(box,[...(bt.on?[['Gửi lại MAC',()=>{bt.mac=$('btmac').value.trim().toUpperCase();save('wca-mac-'+bt.dev.name,bt.mac);btHello();btSay('Đã gửi lại, chờ timer phản hồi')}],['Ngắt',()=>bt.dev.gatt.disconnect()]]:[['🔗 Kết nối QiYi',btConnect]]),['Xoá thời gian',()=>{save(btKey(),'[]');btPanel()}],['Đóng',closeSol]]);
+}
+// ===== Mục Timer: scramble 20 bước + bấm giờ (QiYi hoặc chạm giữ) =====
+const tm={open:false,scr:[],ms:0,run:false,t0:0,holdAt:0,shown:'',insp:0,pen:0,called:0,btState:0,useInsp:load('wca-insp')!=='0'};
+function newScramble(){
+ const out=[],faces='RLUDFB';let prev=-1,before=-1;
+ while(out.length<20){
+  const f=rnd(6);
+  // không lặp mặt, không kiểu R L R (cùng một trục)
+  if(f===prev||(f===before&&(f>>1)===(prev>>1)))continue;
+  out.push(faces[f]+['',"'",'2'][rnd(3)]);before=prev;prev=f;
+ }
+ tm.scr=out;const e=$('tmscr');if(e){e.textContent=out.join(' ');tmPictures()}
+}
+function tmAdd(ms){
+ const list=btTimes();list.push(ms);save(btKey(),JSON.stringify(list.slice(-100)));
+}
+// hình khối sau khi scramble (trắng ở trên, xanh lá phía trước)
+function scrState(){
+ const axis={R:[1,0,0],L:[-1,0,0],U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1]},st=[];
+ for(const n of Object.values(axis)){
+  const c=CUBE.find(f=>dot(f.n,n)>.99).c,j=n.findIndex(v=>v),[u,v]=[0,1,2].filter(k=>k!==j);
+  for(const a of[-1,0,1])for(const b of[-1,0,1]){const p=[0,0,0];p[j]=n[j];p[u]=a;p[v]=b;st.push({p,n:n.slice(),c})}
+ }
+ for(const move of tm.scr){
+  const k=axis[move[0]],times=move[1]==='2'?2:move[1]==="'"?3:1;
+  // một nấc theo chiều kim đồng hồ khi nhìn thẳng vào mặt đó
+  const turn=v=>add(mul(cross(k,v),-1),mul(k,dot(k,v))).map(Math.round);
+  for(let i=0;i<times;i++)for(const s of st)if(dot(s.p,k)===1){s.p=turn(s.p);s.n=turn(s.n)}
+ }
+ return st;
+}
+function tmPictures(){
+ const st=scrState(),quad=(pts,c)=>`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')}" fill="${c}" stroke="#0b0b0d" stroke-width=".09" stroke-linejoin="round"/>`;
+ // 3D: nhìn thấy mặt trên, trước, phải
+ const iso=([x,y,z])=>[(x-z)*.866,(x+z)*.5-y];let a='';
+ for(const s of st){
+  if(!(s.n[0]===1||s.n[1]===1||s.n[2]===1))continue;
+  const c=add(s.p,mul(s.n,.5)),[u,v]=[0,1,2].filter(k=>!s.n[k]);
+  a+=quad([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const p=c.slice();p[u]+=i*.5;p[v]+=j*.5;return iso(p)}),s.c);
+ }
+ // 2D: trải phẳng 6 mặt
+ const net=[[[0,1,0],1,0,[1,0,0],[0,0,1]],[[-1,0,0],0,1,[0,0,1],[0,-1,0]],[[0,0,1],1,1,[1,0,0],[0,-1,0]],[[1,0,0],2,1,[0,0,-1],[0,-1,0]],[[0,0,-1],3,1,[-1,0,0],[0,-1,0]],[[0,-1,0],1,2,[1,0,0],[0,0,-1]]];let b='';
+ for(const s of st){
+  const[,col,row,r,d]=net.find(f=>dot(f[0],s.n)===1),x=col*3.25+dot(s.p,r)+1,y=row*3.25+dot(s.p,d)+1;
+  b+=quad([[x,y],[x+1,y],[x+1,y+1],[x,y+1]],s.c);
+ }
+ $('tmpics').innerHTML=`<svg viewBox="-2.8 -3.1 5.6 6.2" role="img" aria-label="Hình 3D của scramble">${a}</svg><svg viewBox="-.1 -.1 12.95 9.7" role="img" aria-label="Hình 2D của scramble">${b}</svg>`;
+}
+// ---- quan sát 15 giây ----
+let tmAudio;
+function tmWake(){try{tmAudio??=new(window.AudioContext||window.webkitAudioContext)();tmAudio.resume()}catch(e){}}
+function tmCall(sec){
+ try{const o=tmAudio.createOscillator(),v=tmAudio.createGain(),t=tmAudio.currentTime;o.frequency.value=sec===8?880:1320;v.gain.value=.25;o.connect(v);v.connect(tmAudio.destination);o.start(t);o.stop(t+(sec===8?.18:.4))}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(sec+' giây');u.lang='vi-VN';speechSynthesis.speak(u)}catch(e){}
+ try{navigator.vibrate?.(sec===8?150:[150,80,150])}catch(e){}
+}
+function tmInspect(){tm.insp=performance.now();tm.called=0;tm.pen=0;tm.ms=0}
+function tmCancel(){tm.insp=0;tm.holdAt=0;tm.pen=0}
+// WCA: quá 15 giây +2, quá 17 giây DNF
+function tmStartSolve(){
+ const t=tm.insp?(performance.now()-tm.insp)/1000:0;tm.pen=t>17?-1:t>15?2000:0;tm.insp=0;tm.btState=3;
+}
+function tmPenalty(ms){const p=tm.pen;tm.pen=0;return p<0?-1:ms+p}
+function tmStats(){
+ if(!tm.open)return;const l=btTimes(),good=l.filter(v=>v>0);
+ $('tmstats').textContent=`Lần: ${l.length} · Tốt nhất: ${good.length?cut(Math.min(...good)):'--'} · ao5: ${ao(l,5)} · ao12: ${ao(l,12)}`;
+ $('tmlist').textContent=l.slice(-12).reverse().map(cut).join('   ');
+ $('tmbt').textContent=bt.on?'Ngắt QiYi':'🔗 Kết nối QiYi';
+ $('tmmacrow').hidden=!bt.on;if(bt.on&&!$('tmmac').value)$('tmmac').value=bt.mac;
+ $('tmins').textContent='👀 Quan sát 15s: '+(tm.useInsp?'BẬT':'TẮT');
+ $('tmgo').hidden=!(bt.on&&tm.useInsp);
+ $('tmhint').textContent=bt.on?'Dùng timer QiYi để bấm giờ':tm.useInsp?'Chạm ô giờ để quan sát, giữ đến khi số xanh rồi thả, chạm lần nữa để dừng':'Giữ ô giờ đến khi số xanh rồi thả, chạm lần nữa để dừng';
+}
+function tmClose(){tm.open=false;tm.run=false;tmCancel();$('tmview').hidden=true;$('tmview').className='';$('moves').hidden=false;setup(name)}
+function tmOpen(){
+ closeSol();running=armed=false;tm.open=true;tm.ms=0;$('tmview').hidden=false;
+ if(!load(btKey())&&load('wca-bt-3x3'))save(btKey(),load('wca-bt-3x3'));
+ if(!tm.scr.length)newScramble();else{$('tmscr').textContent=tm.scr.join(' ');tmPictures()}
+ btSay(bt.on?bt.state:'Chưa kết nối timer');tmStats();
+}
+function tmFrame(now){
+ if(!tm.open)return;
+ let text,note='';
+ const ready=bt.on?tm.btState===2&&!bt.run:!!tm.holdAt&&now-tm.holdAt>300;
+ if(tm.insp&&!bt.run){
+  const t=(now-tm.insp)/1000;text=String(Math.floor(t));
+  for(const sec of[8,12])if(t>=sec&&tm.called<sec){tm.called=sec;tmCall(sec)}
+  note=t>17?'DNF':t>15?'+2':t>=12?'⚠️ 12 giây!':t>=8?'8 giây!':'👀 Quan sát';
+ }else text=cut(bt.run?now-bt.t0:tm.run?now-tm.t0:tm.ms);
+ if(tm.shown!==text){tm.shown=text;$('tmtime').textContent=text}
+ if($('tmnote').textContent!==note)$('tmnote').textContent=note;
+ $('tmpad').className=ready?'ready':tm.holdAt?'hold':'';
+ // đang quan sát hoặc đang giải: ô giờ phủ kín màn hình, chạm đâu cũng được
+ $('tmview').classList.toggle('insp',!!(tm.insp||tm.run||bt.run));
+ $('tmcancel').hidden=!tm.insp;
+}
+function tmDown(){
+ if(!tm.open)return;tmWake();
+ if(bt.on)return;
+ if(tm.run){tm.run=false;const v=tmPenalty(performance.now()-tm.t0);tm.ms=v;tmAdd(v);newScramble();tmStats();return}
+ if(tm.useInsp&&!tm.insp){tmInspect();return}
+ tm.holdAt=performance.now();
+}
+function tmUp(){
+ if(!tm.holdAt)return;
+ if(performance.now()-tm.holdAt>300){tmStartSolve();tm.run=true;tm.t0=performance.now()}
+ tm.holdAt=0;
+}
+{
+ const view=document.createElement('div');view.id='tmview';view.hidden=true;
+ view.innerHTML=`<div class="tmtop"><b>⏱ Timer 3x3</b><button id="tmx">✕ Đóng</button></div>
+<p id="tmscr"></p>
+<div id="tmpics"></div>
+<div id="tmpad"><b id="tmtime">0.00</b><span id="tmnote"></span><button id="tmcancel">Huỷ</button></div>
+<p id="btstate"></p><p id="tmhint"></p>
+<div class="row"><button id="tmnew">🔀 Scramble mới</button><button id="tmbt"></button></div>
+<div class="row"><button id="tmins"></button><button id="tmgo">Bắt đầu quan sát</button></div>
+<div id="tmmacrow" hidden><input id="tmmac" aria-label="Địa chỉ MAC"><button id="tmsend">Gửi lại MAC</button></div>
+<p id="tmstats"></p><p id="tmlist"></p>
+<div class="row"><button id="tmdel">Xoá lần cuối</button><button id="tmclear">Xoá hết</button></div>`;
+ document.body.append(view);
+ const tab=document.createElement('button');tab.textContent='⏱ Timer';tab.id='tmtab';$('tabs').prepend(tab);tab.onclick=tmOpen;
+ const idle=()=>!tm.run&&!bt.run;
+ $('tmx').onclick=tmClose;$('tmnew').onclick=()=>{if(idle())newScramble()};
+ $('tmbt').onclick=()=>{tmWake();if(bt.on)bt.dev.gatt.disconnect();else{tm.run=false;tmCancel();btConnect().then(tmStats)}};
+ $('tmins').onclick=()=>{tm.useInsp=!tm.useInsp;save('wca-insp',tm.useInsp?'1':'0');tmCancel();tmStats()};
+ $('tmgo').onclick=()=>{tmWake();if(idle())tmInspect()};
+ $('tmcancel').onpointerdown=e=>{e.stopPropagation();e.preventDefault();tmCancel()};
+ $('tmsend').onclick=()=>{bt.mac=$('tmmac').value.trim().toUpperCase();save('wca-mac-'+bt.dev.name,bt.mac);btHello();btSay('Đã gửi lại, chờ timer phản hồi')};
+ $('tmdel').onclick=()=>{save(btKey(),JSON.stringify(btTimes().slice(0,-1)));tmStats()};
+ $('tmclear').onclick=()=>{if($('tmclear').textContent==='Xoá hết'){$('tmclear').textContent='Bấm lần nữa để xoá';setTimeout(()=>$('tmclear').textContent='Xoá hết',3000);return}save(btKey(),'[]');$('tmclear').textContent='Xoá hết';tmStats()};
+ $('tmpad').onpointerdown=e=>{e.preventDefault();$('tmpad').setPointerCapture(e.pointerId);tmDown()};
+ $('tmpad').onpointerup=tmUp;$('tmpad').onpointercancel=()=>tm.holdAt=0;
+ $('tmpad').oncontextmenu=e=>e.preventDefault();
+ addEventListener('keydown',e=>{if(tm.open&&e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();if(!e.repeat)tmDown()}});
+ addEventListener('keyup',e=>{if(tm.open&&e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();tmUp()}});
+}
+function draw(now){
+ bareBtn.hidden=!P||!!(P.clock||P.mini);const look=bare?'⬛ Có viền':'🌈 Stickerless';if(bareBtn.textContent!==look)bareBtn.textContent=look;
+ if(anim&&now-anim.t0>=(anim.dur||170)){const{m,d,kind}=anim;apply(m,d);anim=null;ver++;if(kind!=='flip'&&kind!=='unflip'&&cubeish()&&isRot(m))rots++;if(kind==='unflip');else if(kind==='flip')history.push({m,d,flip:true});else{status();if(kind!=='solve')guided(m,d);if(kind==='user'||kind==='guide')done({m,d});else count++}}
+ stepTween();stepFold(now);pump(now);
+ frame();
+ const dpr=Math.min(devicePixelRatio||1,P.d4?1.5:2),W=VW,H=VH;
+ if(clockMoving||foldMoving())drawn='';
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ if(P.clock)pinLabels();const can=canFlat();flatBtn.hidden=!can;const fb=[...$("moves").querySelectorAll("button")].find(b=>b.textContent==="🔄 Lật mặt");if(fb)fb.parentElement.hidden=flat;const label=flat?'🧊 3D':'▦ 2D';if(flatBtn.textContent!==label)flatBtn.textContent=label;
+ const key=[name,keysOff,!!sol,bare,flat,folded,P.free,ver,yaw,pitch,cv.width,cv.height,pins,front,back,ang].join();
+ if(anim||flying.length||(P.clock&&clockMoving)||(P.d4&&foldMoving())||key!==drawn){drawn=anim||flying.length?'':key;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.save();P.mini?drawMini():P.clock?(flat?drawClock2():drawClock()):isFlat()?(P.d4?drawNet4():drawNet()):(scene(now),g.restore(),g.save(),faceTags());g.restore()}
+ if(running)elapsed=performance.now()-start;
+ if(bt.run)elapsed=performance.now()-bt.t0;
+ tmFrame(performance.now());
+ tintKeys();
+ $('time').textContent=cut(elapsed);if(!count)rots=0;$('tps').textContent=elapsed>200&&count>rots?((count-rots)/(elapsed/1000)).toFixed(1):'--';$('count').textContent=count;$('best').textContent=best?cut(best):'--';
+ requestAnimationFrame(draw);
+}
+function inside([x,y],q){let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[c,d]=q[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r}
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{
+ cv.setPointerCapture(e.pointerId);const m=pos(e);
+ if(P.mini){drag={mini:true};miniPointer('down',m);return}
+ if(tween&&!tween.from)tween=null;
+ if(P.clock&&flat){const L=clockLayout2(),w=L.wheels.findIndex(([x,y])=>Math.hypot(m[0]-x,m[1]-y)<L.R*.6);drag=w<0?null:{m,w,flat:true};return}
+ if(isFlat()){drag=null;return}
+ if(P.clock){const hit=clockHit(m);
+  if(hit?.pin!==undefined){togglePin(hit.pin);drag=null;return}
+  drag=hit?{m,w:hit.w}:{m,last:m,orbit:true};return}
+ drag={m,last:m,hit:anim||sol?.busy?null:[...polys].reverse().find(f=>inside(m,f.q))};
+};
+cv.onpointermove=e=>{
+ if(!drag)return;if(drag.mini)return miniPointer('move',pos(e));const m=pos(e),dx=m[0]-drag.m[0],dy=m[1]-drag.m[1];
+ if(P.clock){
+  if(drag.orbit){yaw+=(m[0]-drag.last[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(m[1]-drag.last[1])*.01));drag.last=m;return}
+  // nhìn từ mặt sau thì chiều xoay bị đảo
+  const dir=drag.flat||camera()[2]>0?1:-1;
+  if(P.soft){ // kim chạy đúng theo ngón tay, không tự khớp
+   const d=dy/40*dir;if(d){if(!P.base){P.mark=(P.log??=[]).length;P.base=[front.slice(),back.slice()]}wheel(drag.w,d);drag.sum=(drag.sum??0)+d;drag.m=m;ver++}
+  }else if(Math.abs(dy)>=22){const d=Math.sign(dy)*dir;wheel(drag.w,d);done({w:drag.w,d,p:[...pins]});drag.m=m}
+  return;
+ }
+ if(drag.hit&&P.diy){if(Math.hypot(dx,dy)<8&&!drag.real)return;if(!whole()||!drag.hit.it.on){drag.hit=null;drag.moved=true}}
+ if(!drag.hit){drag.moved=true;yaw+=(m[0]-drag.last[0])*.01*(Math.cos(pitch)<0?-1:1);pitch+=(m[1]-drag.last[1])*.01;drag.last=m;return}
+ if(P.free){
+  if(!drag.real){if(Math.hypot(dx,dy)<5)return;if(sol&&!sol.guide)closeSol();drag.real=pickReal(drag.hit,dx,dy);if(!drag.real){drag=null;return}drag.last=drag.m}
+  turnReal(drag.real,m[0]-drag.last[0],m[1]-drag.last[1]);if(drag)drag.last=m;return;
+ }
+ if(Math.hypot(dx,dy)<14)return;
+ if(P.d4){if(!fold)drag4(drag.hit,dx,dy);drag=null;return}
+ const{it,n,mid}=drag.hit,o=project(mid);
+ let cands=P.moves.filter(mv=>inSlab(it,mv)&&!(P.noFace&&Math.abs(dot(mv.k,n))>.9));
+ if(P.pyra&&cands.some(c=>c.tip))cands=cands.filter(c=>c.tip);
+ let pick=null;
+ for(const mv of cands){
+  const v=cross(mv.k,mid),len=Math.hypot(...v);if(len<.05)continue;
+  const q=project(add(mid,mul(v,.1/len))),vx=q[0]-o[0],vy=q[1]-o[1],s=(dx*vx+dy*vy)/(Math.hypot(vx,vy)*Math.hypot(dx,dy)||1);
+  if(!pick||Math.abs(s)>Math.abs(pick.s))pick={mv,s};
+ }
+ if(pick)user(pick.mv,Math.sign(pick.s)||1);
+ drag=null;
+};
+cv.onpointerup=cv.onpointercancel=e=>{if(drag?.mini)miniPointer('up',pos(e));if(P.diy&&drag?.hit&&!drag.real&&!drag.moved&&e.type==='pointerup')tapShop(drag.hit);if(drag?.real)releaseReal(drag.real);if(drag?.sum)done({w:drag.w,d:drag.sum,p:[...pins]});drag=null};
+const S=(()=>{
+// ===== Bộ giải 3x3 =====
+const AXI={x:0,y:1,z:2};
+const DEF={R:[0,[1],-1],L:[0,[-1],1],U:[1,[1],-1],D:[1,[-1],1],F:[2,[1],-1],B:[2,[-1],1],M:[0,[0],1],r:[0,[0,1],-1],l:[0,[-1,0],1],u:[1,[0,1],-1],d:[1,[-1,0],1],f:[2,[0,1],-1],b:[2,[-1,0],1],x:[0,[-1,0,1],-1],y:[1,[-1,0,1],-1],z:[2,[-1,0,1],-1]};
+const FL=[],FI={};
+for(let a=0;a<3;a++)for(const s of[1,-1])for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const p=[i,j];p.splice(a,0,s);const n=[0,0,0];n[a]=s;FI[p+'|'+n]=FL.length;FL.push({p,n})}
+const q90=(v,a,d)=>{const[x,y,z]=v;return(a===0?[x,-d*z,d*y]:a===1?[d*z,y,-d*x]:[-d*y,d*x,z]).map(c=>c+0)};
+const PERM={};
+for(const k in DEF){const[a,ls,d]=DEF[k];const one=FL.map((f,i)=>ls.includes(f.p[a])?FI[q90(f.p,a,d)+'|'+q90(f.n,a,d)]:i);let cur=one;for(const suf of['','2',"'"]){PERM[k+suf]=cur;cur=cur.map(i=>one[i])}}
+const inv=m=>m.endsWith('2')?m:m.endsWith("'")?m.slice(0,-1):m+"'";
+const run=(pos,alg)=>{let p=pos;for(const m of alg){const t=PERM[m];p=p.map(i=>t[i])}return p};
+const words=s=>s?s.split(' '):[];
+const fid=name=>{const V={U:[0,1,0],D:[0,-1,0],R:[1,0,0],L:[-1,0,0],F:[0,0,1],B:[0,0,-1]};const n=V[name[0]],p=[...name].reduce((t,c)=>add(t,V[c]),[0,0,0]);return FI[p+'|'+n]};
+const ids=s=>words(s).map(fid);
+// tìm hai chiều: đưa các mảnh trong track về đúng chỗ
+function bidi(pos,track,moves,max=14){
+ const key=a=>String.fromCharCode(...a),a0=track.map(i=>pos[i]),b0=track.slice();
+ if(key(a0)===key(b0))return[];
+ const sides=[{seen:new Map([[key(a0),null]]),front:[a0],d:0},{seen:new Map([[key(b0),null]]),front:[b0],d:0}];
+ const path=(s,k)=>{const out=[];for(let e;(e=s.seen.get(k));k=e[0])out.push(e[1]);return out};
+ while(sides[0].d+sides[1].d<max){
+  const i=sides[0].front.length<=sides[1].front.length?0:1,s=sides[i],o=sides[1-i],next=[];
+  for(const st of s.front){const k0=key(st);for(const m of moves){
+   const t=PERM[i?inv(m):m],n=st.map(x=>t[x]),k=key(n);
+   if(s.seen.has(k))continue;
+   s.seen.set(k,[k0,m]);next.push(n);
+   if(o.seen.has(k))return[...path(sides[0],k).reverse(),...path(sides[1],k)];
+  }}
+  s.front=next;s.d++;
+  if(!next.length)break;
+ }
+ throw Error('Không tìm được lời giải cho bước này');
+}
+// tìm theo công thức (macro)
+function bfs(pos,macros,keys,goal){
+ if(goal(pos))return[];
+ const K=p=>String.fromCharCode(...keys.map(i=>p[i]));
+ const seen=new Set([K(pos)]);let front=[[pos,[]]];
+ while(front.length){
+  const next=[];
+  for(const[p,path]of front)for(const m of macros){
+   const n=run(p,m),k=K(n);if(seen.has(k))continue;seen.add(k);
+   const q=[...path,m];if(goal(n))return q.flat();next.push([n,q]);
+  }
+  front=next;
+ }
+ throw Error('Không tìm được công thức phù hợp');
+}
+function tidy(a){
+ const out=[],N={'':1,'2':2,"'":3};
+ for(const m of a){
+  const last=out[out.length-1];
+  if(last&&last[0]===m[0]){out.pop();const t=(N[last.slice(1)]+N[m.slice(1)])%4;if(t)out.push(m[0]+['','','2',"'"][t])}
+  else out.push(m);
+ }
+ return out;
+}
+const all=f=>[...f].flatMap(c=>[c,c+'2',c+"'"]);
+const HTM=all('URFDLB');
+const AUF=[['U'],["U'"],['U2']];
+const home=(p,list)=>list.every(i=>p[i]===i);
+const yturn=(alg,n)=>{const M={R:'F',F:'L',L:'B',B:'R'};let a=words(alg);for(let i=0;i<n;i++)a=a.map(m=>(M[m[0]]||m[0])+m.slice(1));return a};
+const CROSS=['DF','DR','DB','DL'],CNAME=['DFR','DLF','DBL','DRB'],ENAME=['FR','FL','BL','BR'];
+const TRIG={0:['R U R\'','R U\' R\'','R U2 R\'',"F' U F","F' U' F","F' U2 F"],1:["L' U' L","L' U L","L' U2 L","F U F'","F U' F'","F U2 F'"],2:["L U L'","L U' L'","L U2 L'","B' U' B","B' U B","B' U2 B"],3:["R' U' R","R' U R","R' U2 R","B U B'","B U' B'","B U2 B'"]};
+const SLOT=['trước-phải','trước-trái','sau-trái','sau-phải'];
+const YE=ids('UF UR UB UL'),YC=ids('UFR URB UBL ULF'),UP=i=>FL[i].n[1]===1;
+function LBL(s){
+ let done=[];
+ CROSS.forEach((e,i)=>{done.push(fid(e));s.step(`Chữ thập trắng: viên ${i+1}/4`,'Cạnh trắng phải nằm đúng đáy VÀ màu bên khớp tâm, để các tầng sau có chỗ dựa. Mỗi lần chỉ lo thêm 1 viên mà không phá viên đã xong.',bidi(s.pos,done,HTM))});
+ CNAME.forEach((c,i)=>{done.push(fid(c));s.step(`Tầng 1: góc ${SLOT[i]}`,'Đưa góc trắng lên tầng trên, xoay U tới ngay trên chỗ của nó rồi dùng R U R\' kéo xuống. Cách này không đụng chữ thập.',bfs(s.pos,[...AUF,...[0,1,2,3].flatMap(k=>TRIG[k].map(words))],done,p=>home(p,done)))});
+ ENAME.forEach((e,i)=>{done.push(fid(e));const m=[...AUF];for(let k=0;k<4;k++)m.push(yturn("U R U' R' U' F' U F",k),yturn("U' L' U L U F U' F'",k));s.step(`Tầng 2: cạnh ${SLOT[i]}`,'Cạnh không có màu vàng thuộc tầng giữa. Công thức chèn đẩy nó xuống đúng khe rồi tự lắp lại tầng 1. Nếu cạnh kẹt sai chỗ, chèn một cạnh khác vào để đẩy nó ra.',bfs(s.pos,m,done,p=>home(p,done)))});
+ const top=[...AUF,words("F R U R' U' F'")],keys=[...YE,...YC];
+ s.step('Chữ thập vàng','Chỉ cần mặt vàng của 4 cạnh ngửa lên, chưa cần đúng vị trí. F R U R\' U\' F\' lật cạnh mà giữ nguyên 2 tầng dưới.',bfs(s.pos,top,keys,p=>YE.every(i=>UP(p[i]))));
+ s.step('Đổi chỗ cạnh vàng','Công thức Sune hoán vị các cạnh trên để màu bên khớp với tâm.',bfs(s.pos,[...AUF,words("R U R' U R U2 R'")],keys,p=>YE.every(i=>p[i]===i)));
+ const cpos=(p,i)=>String(FL[p[i]].p)===String(FL[i].p);
+ s.step('Đưa góc vàng về đúng chỗ','Chu trình 3 góc U R U\' L\' U R\' U\' L: góc đứng đúng chỗ dù đang xoắn cũng được, xoắn sẽ sửa sau.',bfs(s.pos,[...AUF,words("U R U' L' U R' U' L"),words("L' U R U' L U R' U'")],keys,p=>home(p,YE)&&YC.every(i=>cpos(p,i))));
+ s.step('Xoắn góc vàng','Lặp R\' D\' R D để xoắn từng góc tại góc trước-phải, chỉ xoay U để đổi góc. Tầng dưới nhìn như hỏng nhưng sẽ tự lành khi xoắn đủ.',twist(s.pos));
+}
+function twist(pos){
+ // xoắn lần lượt từng góc ở vị trí UFR
+ let p=pos,out=[];const at=fid('UFR'),T=words("R' D' R D"),ap=a=>{p=run(p,a);out.push(...a)};
+ for(let c=0;c<4;c++){
+  const h=YC.find(i=>String(FL[p[i]].p)==='1,1,1');
+  for(let k=0;k<3&&p[h]!==at;k++){ap(T);ap(T)}
+  ap(['U']);
+ }
+ for(let k=0;k<4&&!home(p,YE);k++)ap(['U']);
+ return out;
+}
+const OLL=["R U2 R2 F R F' U2 R' F R F'","F R U R' U' F' f R U R' U' f'","f R U R' U' f' U' F R U R' U' F'","f R U R' U' f' U F R U R' U' F'","r' U2 R U R' U r","r U2 R' U' R U' r'","r U R' U R U2 r'","r' U' R U' R' U2 r","R U R' U' R' F R2 U R' U' F'","R U R' U R' F R F' R U2 R'","r U R' U R' F R F' R U2 r'","M' R' U' R U' R' U2 R U' R r'","F U R U' R2 F' R U R U' R'","R' F R U R' F' R F U' F'","r' U' r R' U' R U r' U r","r U r' R U R' U' r U' r'","R U R' U R' F R F' U2 R' F R F'","r U R' U R U2 r2 U' R U' R' U2 r","r' R U R U R' U' r R2 F R F'","r U R' U' M2 U R U' R' U' M'","R U2 R' U' R U R' U' R U' R'","R U2 R2 U' R2 U' R2 U2 R","R2 D R' U2 R D' R' U2 R'","r U R' U' r' F R F'","F' r U R' U' r' F R","R U2 R' U' R U' R'","R U R' U R U2 R'","r U R' U' r' R U R U' R'","R U R' U' R U' R' F' U' F R U R'","F R' F R2 U' R' U' R U R' F2","R' U' F U R U' R' F' R","L U F' U' L' U L F L'","R U R' U' R' F R F'","R U R2 U' R' F R U R U' F'","R U2 R2 F R F' R U2 R'","L' U' L U' L' U L U L F' L' F","F R' F' R U R U' R'","R U R' U R U' R' U' R' F R F'","L F' L' U' L U F U' L'","R' F R U R' U' F' U R","R U R' U R U2 R' F R U R' U' F'","R' U' R U' R' U2 R F R U R' U' F'","F' U' L' U L F","F U R U' R' F'","F R U R' U' F'","R' U' R' F R F' U R","R' U' R' F R F' R' F R F' U R","F R U R' U' R U R' U' F'","r U' r2 U r2 U r2 U' r","r' U r2 U' r2 U' r2 U r'","F U R U' R' U R U' R' F'","R U R' U R U' B U' B' R'","l' U2 L U L' U' L U L' U l","r U2 R' U' R U R' U' R U' r'","R' F R U R U' R2 F' R2 U' R' U R U R'","r' U' r U' R' U R U' R' U R r' U r","R U R' U' M' U R U' r'"];
+const PLL={Aa:"x L2 D2 L' U' L D2 L' U L' x'",Ab:"x' L2 D2 L U L' D2 L U' L x",E:"x' L' U L D' L' U' L D L' U' L D' L' U L D x",F:"R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",Ga:"R2 U R' U R' U' R U' R2 U' D R' U R D'",Gb:"R' U' R U D' R2 U R' U R U' R U' R2 D",Gc:"R2 U' R U' R U R' U R2 U D' R U' R' D",Gd:"R U R' U' D R2 U' R U' R' U R' U R2 D'",H:"M2 U M2 U2 M2 U M2",Ja:"x R2 F R F' R U2 r' U r U2 x'",Jb:"R U R' F' R U R' U' R' F R2 U' R'",Na:"R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",Nb:"R' U R U' R' F' U' F R U R' F R' F' R U' R",Ra:"R U' R' U' R U R D R' U' R D' R' U2 R'",Rb:"R2 F R U R U' R' F' R U2 R' U2 R",T:"R U R' U' R' F R2 U' R' U' R U R' F'",Ua:"R U' R U R U R U' R' U' R2",Ub:"R2 U R U R' U' R' U' R' U R'",V:"R' U R' U' y R' F' R2 U' R' U R' F R F y'",Y:"F R U' R' U' R U R' F' R U R' U' R' F R F'",Z:"M' U M2 U M2 U M' U2 M2"};
+const PRE=[[],['U'],['U2'],["U'"]];
+function cross(s){s.step('Cross (chữ thập trắng)','Giải cả 4 cạnh cùng lúc với số bước ít nhất: người chơi CFOP nhẩm trước cross trong lúc quan sát để không phải dừng.',bidi(s.pos,ids(CROSS.join(' ')),HTM))}
+function f2l(s){
+ let done=ids(CROSS.join(' '));const left=[0,1,2,3];
+ while(left.length){
+  let best;for(const k of left){const t=[...done,fid(CNAME[k]),fid(ENAME[k])];const m=[...AUF,...left.flatMap(j=>TRIG[j].map(words))];const a=tidy(bfs(s.pos,m,t,p=>home(p,t)));if(!best||a.length<best.a.length)best={k,a,t}}
+  done=best.t;left.splice(left.indexOf(best.k),1);
+  s.step(`F2L: cặp ${SLOT[best.k]}`,'Ghép góc trắng với cạnh cùng màu rồi chèn một lần, nhanh hơn làm 2 tầng riêng. Chọn cặp đang tốn ít bước nhất.',best.a);
+ }
+}
+const F2Lk=()=>ids(CROSS.join(' ')+' '+CNAME.join(' ')+' '+ENAME.join(' '));
+const LL=()=>[...YE,...YC];
+const oriented=p=>LL().every(i=>UP(p[i]));
+function oll2(s){
+ s.step('OLL 1: định hướng cạnh','Làm chữ thập vàng trước vì chỉ cần nhớ 2 công thức.',bfs(s.pos,[...AUF,words("F R U R' U' F'"),words("f R U R' U' f'")],LL(),p=>YE.every(i=>UP(p[i]))));
+ s.step('OLL 2: định hướng góc','Cạnh đã xong, chỉ còn 7 trường hợp góc. Nhận dạng hình vàng rồi chạy đúng một công thức.',bfs(s.pos,[...AUF,...[26,25,20,21,22,23,24].map(i=>words(OLL[i]))],LL(),oriented));
+}
+const auf=(p,list)=>PRE.some(a=>list.every(i=>run(p,a)[i]===i));
+function pll2(s){
+ s.step('PLL 1: hoán vị góc','Đổi chỗ góc trước bằng T-perm (2 góc kề) hoặc Y-perm (2 góc chéo).',bfs(s.pos,[...AUF,words(PLL.T),words(PLL.Y)],LL(),p=>auf(p,YC)));
+ s.step('PLL 2: hoán vị cạnh','Góc đúng rồi, cạnh chỉ còn Ua, Ub, H hoặc Z. Cuối cùng chỉnh U cho khớp.',bfs(s.pos,[...AUF,...['Ua','Ub','H','Z'].map(n=>words(PLL[n]))],LL(),p=>home(p,LL())));
+}
+function oll1(s){
+ if(oriented(s.pos))return s.step('OLL: bỏ qua','Mặt vàng đã đủ sẵn (OLL skip).',[]);
+ for(let i=0;i<OLL.length;i++)for(const a of PRE){const alg=[...a,...words(OLL[i])],n=run(s.pos,alg);if(oriented(n)&&home(n,F2Lk()))return s.step(`OLL #${i+1}`,'Một công thức duy nhất làm cả mặt vàng. Xoay U trước để hình vàng quay đúng hướng nhận dạng.',alg)}
+ oll2(s);
+}
+function pll1(s){
+ if(home(s.pos,LL()))return s.step('PLL: bỏ qua','Đã đúng sẵn (PLL skip).',[]);
+ for(const a of PRE)for(const n in PLL)for(const b of PRE){const alg=[...a,...words(PLL[n]),...b];if(home(run(s.pos,alg),[...LL(),...F2Lk()]))return s.step(`PLL ${n}-perm`,'Nhìn màu các mặt bên tầng trên để nhận ra trường hợp, một công thức là xong cả khối.',alg)}
+ for(const a of PRE)if(home(run(s.pos,a),LL()))return s.step('Chỉnh tầng trên (AUF)','Chỉ còn xoay U cho khớp.',a);
+ pll2(s);
+}
+const CFOP2=s=>{cross(s);f2l(s);oll2(s);pll2(s)};
+const CFOP=s=>{cross(s);f2l(s);oll1(s);pll1(s)};
+function ROUX(s){
+ const fbm=[...HTM,...all('M')];let t=ids('DL');
+ s.step('Khối trái: cạnh DL','Roux không làm chữ thập mà xây hai khối 1×2×3. Đặt cạnh đáy-trái làm mốc.',bidi(s.pos,t,fbm));
+ t.push(...ids('FL DLF'));s.step('Khối trái: cặp trước','Ghép góc và cạnh phía trước vào mốc. Bên phải còn trống nên xoay rất tự do.',bidi(s.pos,t,fbm));
+ t.push(...ids('BL DBL'));s.step('Khối trái: cặp sau','Xong khối 1×2×3 bên trái.',bidi(s.pos,t,fbm));
+ const m=all('RUrM');let u=ids('DR');
+ s.step('Khối phải: cạnh DR','Từ đây chỉ dùng R, r, M, U để khối trái không bị phá.',bidi(s.pos,u,m,18));
+ u.push(...ids('FR DFR'));s.step('Khối phải: cặp trước','Ghép cặp trước của khối phải.',bidi(s.pos,u,m,18));
+ u.push(...ids('BR DRB'));s.step('Khối phải: cặp sau','Hai khối xong, chỉ còn 4 góc trên và 6 cạnh.',bidi(s.pos,u,m,18));
+ const up=p=>YC.every(i=>UP(p[i]));
+ s.step('CMLL 1: xoắn góc','Chỉ lo 4 góc trên, cạnh cứ để lộn xộn nên công thức thoải mái.',bfs(s.pos,[...AUF,...[26,25,20,21,22,23,24].map(i=>words(OLL[i]))],YC,up));
+ s.step('CMLL 2: đổi chỗ góc','Đưa 4 góc về đúng vị trí so với hai khối.',bfs(s.pos,[...AUF,words(PLL.T),words(PLL.Y)],YC,p=>home(p,YC)));
+ const six=ids('UF UR UB UL DF DB U F D B');
+ s.step('LSE: 6 cạnh cuối','Chỉ dùng M và U nên hai khối và góc không đổi. Bộ giải tìm đường ngắn nhất cho cả định hướng, UL/UR và 4 cạnh giữa.',bidi(s.pos,[...six,...YC],all('MU'),26));
+}
+// ---- Kociemba 2 pha (gần tối ưu) ----
+let KT;
+const CS=ids('UFR ULF UBL URB DRF DFL DLB DBR').length&&['UFR','UFL','UBL','UBR','DFR','DFL','DBL','DBR'].map(n=>{const p=FL[fid(n)].p,f=FL.map((x,i)=>i).filter(i=>String(FL[i].p)===String(p));const a=f.find(i=>FL[i].n[1]),rest=f.filter(i=>i!==a);if(dot(cross3(FL[a].n,FL[rest[0]].n),p)>0)rest.reverse();return[a,...rest]});
+function cross3(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+const ES=['UF','UR','UB','UL','DF','DR','DB','DL','FR','FL','BL','BR'].map(n=>{const a=fid(n),b=fid(n[1]+n[0]);return[a,b]});
+function cubie(pos){
+ const at=[];pos.forEach((p,h)=>at[p]=h);
+ const read=S=>{const P=[],O=[];S.forEach((slot,i)=>{const h=at[slot[0]],j=S.findIndex(s=>s.includes(h));P[i]=j;O[i]=(S[j].length-S[j].indexOf(h))%S[j].length});return[P,O]};
+ const[cp,co]=read(CS),[ep,eo]=read(ES);return{cp,co,ep,eo};
+}
+const mulC=(a,m)=>({cp:m.cp.map(i=>a.cp[i]),co:m.cp.map((i,k)=>(a.co[i]+m.co[k])%3),ep:m.ep.map(i=>a.ep[i]),eo:m.ep.map((i,k)=>(a.eo[i]+m.eo[k])%2)});
+const rank=p=>{let r=0;for(let i=0;i<p.length;i++){let c=0;for(let j=i+1;j<p.length;j++)if(p[j]<p[i])c++;r=r*(p.length-i)+c}return r};
+const unrank=(r,n)=>{const c=[];for(let i=1;i<=n;i++){c[n-i]=r%i;r=r/i|0}const a=[...Array(n).keys()];return c.map(k=>a.splice(k,1)[0])};
+const SL=[],SI=[];for(let m=0;m<4096;m++){let b=0;for(let i=0;i<12;i++)b+=m>>i&1;if(b===4){SI[m]=SL.length;SL.push(m)}}
+function kTables(){
+ if(KT)return KT;
+ const id=[...Array(54).keys()],M=HTM.map(m=>cubie(run(id,[m])));
+ const P2=['U','U2',"U'",'D','D2',"D'",'R2','L2','F2','B2'].map(m=>HTM.indexOf(m));
+ const tab=(n,moves,f)=>{const t=moves.map(()=>new Uint16Array(n));for(let i=0;i<n;i++)moves.forEach((m,k)=>t[k][i]=f(i,M[m]));return t};
+ const every=HTM.map((_,i)=>i);
+ const tw=tab(2187,every,(i,m)=>{const co=[];let v=i,s=0;for(let k=6;k>=0;k--){co[k]=v%3;s+=co[k];v=v/3|0}co[7]=(3-s%3)%3;return m.cp.slice(0,7).reduce((r,j,k)=>r*3+(co[j]+m.co[k])%3,0)});
+ const fl=tab(2048,every,(i,m)=>{const eo=[];let s=0;for(let k=0;k<11;k++){eo[k]=i>>(10-k)&1;s+=eo[k]}eo[11]=s%2;return m.ep.slice(0,11).reduce((r,j,k)=>r*2+(eo[j]+m.eo[k])%2,0)});
+ const sl=tab(495,every,(i,m)=>{let o=0;m.ep.forEach((j,k)=>{if(SL[i]>>j&1)o|=1<<k});return SI[o]});
+ const cp=tab(40320,P2,(i,m)=>{const a=unrank(i,8);return rank(m.cp.map(j=>a[j]))});
+ const ep=tab(40320,P2,(i,m)=>{const a=unrank(i,8);return rank(m.ep.slice(0,8).map(j=>a[j]))});
+ const sp=tab(24,P2,(i,m)=>{const a=unrank(i,4);return rank(m.ep.slice(8).map(j=>a[j-8]))});
+ const prune=(A,B,na,nb,goal)=>{const t=new Uint8Array(na*nb).fill(255);t[goal]=0;let d=0,found=1;while(found){found=0;for(let i=0;i<t.length;i++)if(t[i]===d){const a=i/nb|0,b=i%nb;for(let k=0;k<A.length;k++){const j=A[k][a]*nb+B[k][b];if(t[j]===255){t[j]=d+1;found++}}}d++}return t};
+ const s0=SI[0xf00];
+ return KT={M,P2,tw,fl,sl,cp,ep,sp,s0,p1a:prune(tw,sl,2187,495,s0),p1b:prune(fl,sl,2048,495,s0),p2a:prune(cp,sp,40320,24,0),p2b:prune(ep,sp,40320,24,0)};
+}
+function kociemba(pos){
+ const T=kTables(),c=cubie(pos),t0=performance.now();
+ const tw=c.co.slice(0,7).reduce((r,v)=>r*3+v,0),fl=c.eo.slice(0,11).reduce((r,v)=>r*2+v,0),sl=SI[c.ep.reduce((m,j,k)=>j>7?m|1<<k:m,0)];
+ let best=null,limit=26;const path=[],tail=[],face=m=>m/3|0,bad=(m,prev)=>prev>=0&&(face(m)===face(prev)||face(m)===face(prev)+3);
+ const late=()=>best&&performance.now()-t0>1200;
+ function p2(a,b,s,d,prev){
+  if(!a&&!b&&!s)return true;
+  if(T.p2a[a*24+s]>d||T.p2b[b*24+s]>d)return false;
+  for(let k=0;k<10;k++){const m=T.P2[k];if(bad(m,prev))continue;tail.push(m);if(p2(T.cp[k][a],T.ep[k][b],T.sp[k][s],d-1,m))return true;tail.pop()}
+  return false;
+ }
+ function finish(){
+  let q=c;for(const m of path)q=mulC(q,T.M[m]);
+  const a=rank(q.cp),b=rank(q.ep.slice(0,8)),s=rank(q.ep.slice(8).map(v=>v-8)),prev=path.length?path[path.length-1]:-1;
+  for(let d=0;d<=Math.min(limit-path.length,best?18:12);d++){tail.length=0;if(p2(a,b,s,d,prev)){best=[...path,...tail];limit=best.length-1;return}}
+ }
+ function p1(tw,fl,sl,d,prev){
+  if(late())return;
+  if(!d){if(!tw&&!fl&&sl===T.s0)finish();return}
+  if(T.p1a[tw*495+sl]>d||T.p1b[fl*495+sl]>d)return;
+  for(let m=0;m<18;m++){if(bad(m,prev))continue;path.push(m);p1(T.tw[m][tw],T.fl[m][fl],T.sl[m][sl],d-1,m);path.pop();if(late())return}
+ }
+ for(let d=0;d<=limit&&d<22&&!late();d++)p1(tw,fl,sl,d,-1);
+ if(!best)throw Error('Không tìm được lời giải');
+ return best.map(m=>HTM[m]);
+}
+function GOD(s){
+ const a=kociemba(s.pos);
+ s.step('Pha 1: ép về nhóm con','Thuật toán Kociemba: đưa khối về trạng thái chỉ cần U, D, R2, L2, F2, B2 là giải được. Máy tính hàng triệu khả năng nên người không nhẩm được.',a.filter((_,i)=>i<split(s.pos,a)));
+ s.step('Pha 2: giải nốt',`Giải trong nhóm con. Tổng ${a.length} bước. God's number là 20; cách này gần tối ưu chứ không đảm bảo ngắn nhất.`,a.slice(split0));
+}
+let split0=0;
+function split(pos,a){
+ for(let i=0;i<=a.length;i++){const q=cubie(run(pos,a.slice(0,i)));if(q.co.every(v=>!v)&&q.eo.every(v=>!v)&&q.ep.slice(8).every(v=>v>7))return split0=i}
+ return split0=a.length;
+}
+function ZB(s){
+ cross(s);
+ let done=ids(CROSS.join(' '));const left=[0,1,2,3];
+ while(left.length>1){
+  let best;for(const k of left){const t=[...done,fid(CNAME[k]),fid(ENAME[k])];const a=tidy(bfs(s.pos,[...AUF,...left.flatMap(j=>TRIG[j].map(words))],t,p=>home(p,t)));if(!best||a.length<best.a.length)best={k,a,t}}
+  done=best.t;left.splice(left.indexOf(best.k),1);
+  s.step(`F2L: cặp ${SLOT[best.k]}`,'ZB giống CFOP ở cross và 3 cặp đầu.',best.a);
+ }
+ const k=left[0],t=[...done,fid(CNAME[k]),fid(ENAME[k])],m=[...AUF,...TRIG[k].map(words),words("F R U R' U' F'"),words("f R U R' U' f'"),words("R' F R F'"),words("F R' F' R")];
+ s.step(`ZBLS: cặp cuối ${SLOT[k]}`,'Vừa chèn cặp cuối vừa lật cho 4 cạnh trên ngửa vàng, để tầng cuối chỉ còn một công thức.',bfs(s.pos,m,[...t,...YE],p=>home(p,t)&&YE.every(i=>UP(p[i]))));
+ s.step('ZBLL: một công thức cho cả tầng cuối','Người chơi ZB thuộc gần 500 công thức ZBLL. Ở đây máy tự dò ra một công thức tương đương cho đúng trường hợp này.',home(s.pos,[...LL(),...F2Lk()])?[]:kociemba(s.pos));
+}
+function CORNERS(s){
+ LBL2(s);
+ const I=[...Array(54).keys()],base=words("M' U2 M U2"),p0=run(I,base);
+ const list=[{p:p0,alg:base}],seen=new Set([String(p0)]);
+ for(const e of list)for(const m of HTM){const t=PERM[m],p=[];e.p.forEach((to,from)=>p[t[from]]=t[to]);const key=String(p);if(!seen.has(key)){seen.add(key);list.push({p,alg:[inv(m),...e.alg,m]})}}
+ const locked=[];
+ for(const[group,title]of[['UL FL DL BL','Cạnh tầng trái'],['UR FR DR BR','Cạnh tầng phải'],['UF UB DF DB','Cạnh tầng giữa']]){
+  let n=0;for(const name of group.split(' ')){
+   locked.push(fid(name));const goal=locked,start=goal.map(i=>s.pos[i]),K=a=>String.fromCharCode(...a),want=K(goal);
+   let alg=K(start)===want?[]:null,front=[[start,[]]];const vis=new Set([K(start)]);
+   for(let d=0;d<4&&!alg;d++){const next=[];
+    search:for(const[st,path]of front)for(const c of list){const q=st.map(x=>c.p[x]),key=K(q);if(vis.has(key))continue;vis.add(key);const to=[...path,...c.alg];if(key===want){alg=to;break search}next.push([q,to])}
+    front=next;
+   }
+   if(!alg)throw Error('Bước cạnh bị kẹt, thử cách khác');
+   s.step(`${title} ${++n}/4: ${name}`,'Góc đã xong. Công thức 3 cạnh M\' U2 M U2 (xoay mồi trước, gỡ mồi sau) đưa cạnh vào mà không động tới góc.',alg);
+  }
+ }
+}
+const METHODS={'God (gần tối ưu)':GOD,'LBL cơ bản':LBL,'CFOP 2-look':CFOP2,'CFOP':CFOP,'Roux':ROUX,'ZB':ZB,'Corners First':CORNERS};
+// pos -> danh sách bước; white xuống đáy, xanh lá ra trước
+function plan(pos,method){
+ const steps=[],s={pos,step(title,why,alg){alg=tidy(alg);this.pos=run(this.pos,alg);steps.push({title,why,alg})}};
+ const C=ids('U D F B R L'),want=p=>p[C[0]]===C[1]&&p[C[2]]===C[2];
+ const rots=bfs(pos,[['x'],['y'],['z'],["x'"],["z'"],["y'"],['x2'],['z2'],['y2']],C,want);
+ if(rots.length)s.step('Cầm khối đúng hướng','Trắng xuống đáy, xanh lá ra trước để công thức luôn đọc giống nhau.',rots);
+ // đổi tên mảnh theo tâm hiện tại
+ const R0=C.map(h=>s.pos[h]);let rot=[...Array(54).keys()];
+ const all24=[[]];for(const a of[[],['x'],['x2'],["x'"],['z'],["z'"]])for(const b of[[],['y'],['y2'],["y'"]])all24.push([...a,...b]);
+ const fix=all24.find(al=>{const r=run([...Array(54).keys()],al);return C.every((h,i)=>r[h]===R0[i])});
+ rot=run(rot,fix);const q=[];s.pos.forEach((p,h)=>q[rot[h]]=p);s.pos=q;
+ METHODS[method](s);
+ return steps;
+}
+
+function LBL2(s){
+ const done=[];['DFR','DLF','DBL','DRB'].forEach((c,i)=>{done.push(fid(c));if(i===0)done.push();s.step(`Tầng dưới: góc ${i+1}/4`,'Đặt từng góc trắng vào đáy cho khớp màu bên.',bidi(s.pos,done,all('RUF').concat(all('LDB'))))});
+ s.step('Vàng ngửa lên (OLL)','Xoắn 4 góc trên bằng một công thức góc của 3×3.',bfs(s.pos,[...AUF,...[26,25,20,21,22,23,24].map(i=>words(OLL[i]))],YC,p=>YC.every(i=>UP(p[i]))));
+ s.step('Đổi chỗ góc (PBL)','Đưa góc trên về đúng vị trí rồi chỉnh U.',bfs(s.pos,[...AUF,words(PLL.T),words(PLL.Y)],YC,p=>home(p,YC)));
+}
+const lbl2=pos=>{const steps=[],s={pos,step(title,why,alg){alg=tidy(alg);this.pos=run(this.pos,alg);steps.push({title,why,alg})}};LBL2(s);return steps};
+const turn=(pos,a,ls,q)=>{for(let k=0;k<q;k++)pos=pos.map(i=>ls.includes(FL[i].p[a])?FI[q90(FL[i].p,a,1)+'|'+q90(FL[i].n,a,1)]:i);return pos};
+return{OLL,PLL,FI,DEF,METHODS,plan,kociemba,lbl2,turn};
+})();
+// ===== Tự giải (giao diện) =====
+const is3=()=>['3x3','3x3 Real','Mirror bạc','Mirror vàng','Void'].includes(name);
+function turnV(m,d){const a=[0,1,2].find(i=>Math.abs(dot(P.moves[i*3].k,m.k))>.99),ls=[-1,0,1].filter(l=>l*2/3>m.lo&&l*2/3<m.hi),q=((Math.round(d*m.a/(TAU/4))%4)+4)%4;if(a!==undefined)P.vpos=S.turn(P.vpos,a,ls,q)}
+// (bộ giải khác nằm phía dưới)
+let sol=null;
+function facelet(it){const c=mean(it.faces[0].pts),p=c.map(v=>Math.abs(v)>.95?Math.sign(v):Math.round(v*1.5)),n=c.map(v=>Math.abs(v)>.95?Math.sign(v):0);return S.FI[p.map(v=>v+0)+'|'+n]}
+function gameMove(s){const[a,ls,d]=S.DEF[s[0]],c=P.cut||1/3,k=P.real||is3()?P.moves[a*3].k:[0,1,2].map(i=>+(i===a));const lo=Math.min(...ls),hi=Math.max(...ls);return{m:{k,lo:lo<0?-9:lo?c:-c,hi:hi>0?9:hi?-c:c,a:TAU/4},d:s[1]==='2'?d*2:s[1]?-d:d}}
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function btns(parent,list){const r=el('div','',parent);r.className='row wrap';for(const[t,f]of list)el('button',t,r).onclick=f}
+function closeSol(){sol=null;document.body.classList.remove('lib');document.body.classList.remove('solving');trick('');document.querySelectorAll('#moves button.hint').forEach(b=>b.classList.remove('hint'));$('sol').textContent='';$('moves').hidden=false}
+function openSol(guide){
+ const human=guide==='human';guide=guide===true;
+ if(P.diy&&!whole())return say('Lắp đủ khối đã');
+ closeSol();$('moves').hidden=!guide;
+ const box=$('sol');el('p',guide?`Mày muốn tập cách nào (${name})?`:human?`Giải như người thật bằng cách nào (${name})?`:`Chọn cách giải (${name}):`,box);
+ if(human)subPicker(box);
+ btns(box,[...methods().map(n=>[n,()=>solveWith(n,guide,human)]),['Đóng',closeSol]]);
+}
+function solveWith(method,guide,human){
+ if(anim)return;
+ if(P.clock&&P.soft){P.soft=false;snapClock();buttons()}
+ tween=null;ang=Array(P.layers||3).fill(0);armed=running=false;ver++;
+ $('sol').textContent='';el('p','Đang tính…',$('sol'));const puzzle=P;
+ setTimeout(()=>{
+  if(P!==puzzle)return;
+  try{sol={method,guide,steps:build2(method),i:0,j:0,acc:0,wrong:[],queue:[],auto:false,busy:false,wait:0};if(guide){$('moves').hidden=false;guideSkip()}if(human){sol.human=true;sol.look=null;sol.sub=subTime;sol.t=0;elapsed=0;count=0;sol.last=0}showStep();if(human)playStep(true)}
+  catch(e){$('sol').textContent='';el('p',e.message,$('sol'));btns($('sol'),[['Đóng',closeSol]])}
+ },60);
+}
+function skipAll(){
+ if(anim)return;
+ for(const st of sol.steps.slice(sol.i))for(const q of(sol.busy&&st===sol.steps[sol.i]?sol.queue:st.moves))doStep(q);
+ sol.busy=false;sol.i=sol.steps.length;ver++;status();showStep();
+}
+const doStep=q=>{if(P.clock){const w=+q.m[1],p=[...q.m.slice(2)].map(Number);wheel(w,q.d,p)}else apply(q.m,q.d)};
+function showStep(){
+ document.body.classList.add('solving');
+ if(sol.guide)return showGuide();
+ if(sol.human)return showHuman();
+ const box=$('sol');box.textContent='';
+ const total=sol.steps.reduce((n,s)=>n+s.moves.length,0),st=sol.steps[sol.i];
+ if(!st){trick('');el('p',`✅ ${sol.method}: xong, ${total} bước.`,box);btns(box,[['Đóng',closeSol]]);return}
+ el('b',`${sol.i+1}/${sol.steps.length}. ${st.title}`,box);
+ el('p',st.why,box);
+ el('code',st.alg.slice(0,60).join(' ')+(st.alg.length>60?` … (${st.moves.length} bước)`:'')||'(không cần xoay)',box);
+ btns(box,[['Làm bước này ▶',()=>playStep(false)],['Chạy hết ⏩',()=>playStep(true)],['⚡ Xong ngay',skipAll],['Đóng',closeSol]]);
+}
+function playStep(auto){
+ if(!sol)return;sol.auto=auto;
+ if(!sol.busy){sol.busy=true;sol.queue=[...sol.steps[sol.i].moves];if(sol.human)inspect()}
+}
+function pump(now){
+ if(sol?.human){tick(now);easeView(now)}
+ if(!sol?.busy||sol.paused||anim||now<sol.wait)return;
+ if(sol.human&&sol.queue.length)return humanMove(now);
+ if(sol.queue.length){const q=sol.queue.shift();if(P.clock){doStep(q);ver++;sol.wait=now+60}else if(user(q.m,q.d,'solve')){const n=sol.steps.reduce((t,s)=>t+s.moves.length,0);anim.dur=n>400?22:n>120?60:170}return}
+ sol.busy=false;sol.i++;sol.wait=now+(sol.human?pace()*2.5:500);showStep();
+ if(sol.auto&&sol.steps[sol.i])playStep(true);
+}
+// ===== Xoay cả khối (x y z) và giải như người thật =====
+const I3=[[1,0,0],[0,1,0],[0,0,1]];
+const cubeish=()=>!!P&&!P.sq&&!P.d4&&!P.diy&&!!P.moves?.length&&P.moves.every(m=>!m.slash&&m.k.filter(v=>Math.abs(v)>.01).length===1);
+const isRot=m=>!!m&&m.lo<-8&&m.hi>8;
+const rotMove=s=>gameMove(s);
+function rotRow(){if(!cubeish())return;row(['x','y','z',"x'","y'","z'"].map(t=>[t,()=>{const q=rotMove(viewRot(t));user(q.m,q.d)}]))}
+// ===== Ký hiệu theo mặt đang nhìn: F là mặt đang quay về phía mình =====
+const byView=()=>cubeish()&&!P.mini&&keyList().filter(b=>'RLUDFB'.includes(b[0])).length===6;
+function viewFrame(){
+ if(sol)return{R:[1,0,0],U:[0,1,0],F:[0,0,1]}; // đang giải/làm theo thì giữ hướng gốc cho khớp công thức
+ const cam=[-Math.cos(pitch)*Math.sin(yaw),0,Math.cos(pitch)*Math.cos(yaw)],up=Math.cos(pitch)<0?-1:1;
+ const F=[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0]].reduce((a,b)=>dot(b,cam)*up>dot(a,cam)*up?b:a),U=[0,up,0];
+ return{R:cross(U,F).map(Math.round),U,F};
+}
+const faceDir=t=>{const v=viewFrame(),n=v[{R:'R',L:'R',U:'U',D:'U',F:'F',B:'F'}[t]];return'LDB'.includes(t)?mul(n,-1):n};
+const sameDir=(a,b)=>dot(a,b)>.9;
+// nút công thức thật ứng với chữ t ở góc nhìn hiện tại
+function viewBtn(t){
+ const n=faceDir(t),b=keyList().find(([x,m])=>'RLUDFB'.includes(x)&&sameDir(m.lo>-8?m.k:mul(m.k,-1),n));
+ return b??keyList().find(b=>b[0]===t);
+}
+function viewRot(t){
+ if(!byView())return t;
+ const n=faceDir({x:'R',y:'U',z:'F'}[t[0]]),j=n.findIndex(v=>Math.abs(v)>.5),back=(n[j]<0)!==t.endsWith("'");
+ return'xyz'[j]+(back?"'":'');
+}
+function faceColor(n){
+ let best=null,far=9;
+ for(const it of P.items)for(const f of it.faces){
+  if(!f.c)continue;const mid=mean(f.pts);if(Math.abs(dot(mid,n)-1)>.05)continue;
+  const d=Math.hypot(...sub(mid,n));if(d<far){far=d;best=f.c}
+ }
+ if(best&&far<.12)return best;
+ // khối chẵn và Void không có tâm: lấy màu theo hướng cầm khối
+ const o=P.ori??I3,n0=o.map(v=>Math.round(dot(n,v)));return CUBE.find(c=>sameDir(c.n,n0))?.c;
+}
+const ink=c=>{const[r,g2,b]=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return r*.3+g2*.6+b*.1>140?'#111':'#fff'};
+let tinted='';
+function tintKeys(){
+ const on=byView()&&(!P.box||P.box===CUBE),list=[...$('moves').querySelectorAll('button')];
+ const colors={};if(on)for(const t of'RLUDFB')colors[t]=faceColor(faceDir(t));
+ for(const b of list){
+  const t=b.textContent,c=/^[RLUDFB]'?$/.test(t)?colors[t[0]]:null,want=c??'';
+  if((b.dataset.tint??'')===want)continue;b.dataset.tint=want;b.style.background=want;b.style.color=c?ink(c):'';
+ }
+}
+// chữ R U F... nằm giữa mặt đang thấy, nền đúng màu mặt đó
+function faceTags(){
+ if(!byView()||keysOff||(P.box&&P.box!==CUBE))return;
+ const cam=camera();g.font='bold 13px system-ui';g.textAlign='center';g.textBaseline='middle';
+ for(const t of'RLUDFB'){
+  const n=faceDir(t),c=faceColor(n);if(!c||dot(n,sub(cam,n))<=2.5)continue;
+  const[x,y]=project(n);g.fillStyle=c;g.beginPath();g.arc(x,y,10,0,TAU);g.fill();g.strokeStyle='#0b0b0d';g.lineWidth=2;g.stroke();
+  g.fillStyle=ink(c);g.fillText(t,x,y+.5);
+ }
+ g.textBaseline='alphabetic';
+}
+function homeRot(){
+ const done=o=>o.every((v,i)=>dot(v,I3[i])>.9);
+ let front=[{o:P.ori??I3,path:[]}];const all=['x','y','z',"x'","y'","z'"].map(rotMove);
+ for(let n=0;n<5;n++){const next=[];for(const f of front){if(done(f.o))return f.path;for(const q of all)next.push({o:f.o.map(v=>rot(v,q.m.k,q.m.a*q.d)),path:[...f.path,q]})}front=next}
+ return[];
+}
+// đổi một bước xoay sang hướng mới sau khi cả khối đã bị xoay
+function turned(q,w,wd){
+ let k=rot(q.m.k,w.k,w.a*wd).map(v=>Math.round(v)),{lo,hi}=q.m,d=q.d;
+ if(k[0]+k[1]+k[2]<0){k=k.map(v=>-v||0);[lo,hi]=[-hi,-lo];d=-d}
+ return{...q,m:{...q.m,k,lo,hi},d};
+}
+function cubeName(q){
+ const a=q.m.k.findIndex(v=>Math.abs(v)>.9);
+ for(const t of'RLUDFBxyzMrluf'){const g2=rotMove(t),m=g2.m;
+  if(m.k.findIndex(v=>Math.abs(v)>.9)!==a||Math.abs(m.lo-q.m.lo)>.1||Math.abs(m.hi-q.m.hi)>.1)continue;
+  const n=(((q.d*g2.d)%4)+4)%4;return t+(n===2?'2':n===3?"'":'');
+ }
+ return moveName(q,0);
+}
+function remap(w,wd){
+ const f=q=>turned(q,w,wd);
+ for(let i=sol.i;i<sol.steps.length;i++){const st=sol.steps[i];st.moves=st.moves.map(f);st.alg=st.moves.map(cubeName)}
+ sol.queue=sol.queue.map(f);
+ sol.wrong=sol.wrong.map(t=>{const q=f({m:t.m,d:t.d});return{m:q.m,d:((q.d%4)+4)%4,s:sig(q.m)}});
+}
+const rnd2=(a,b)=>a+Math.random()*(b-a);
+function inspect(){
+ // ngó nghiêng khối trước khi làm một bước, như người thật
+ if(sol.sub<10||sol.demo)return;
+ sol.look={yaw:-.6+rnd2(-.25,.25),pitch:.5+rnd2(-.12,.15)};
+ if(!cubeish())return;
+ const peek=t=>({...rotMove(t),peek:true});
+ if(!sol.i){if(sol.sub>=30)sol.queue.unshift(...['y','y','y','y'].map(peek));else if(sol.sub>=15)sol.queue.unshift(...['y',"y'"].map(peek))}
+ else if(Math.random()<(sol.sub-10)/60){const t=Math.random()<.5?['y',"y'"]:["x'",'x'];sol.queue.unshift(...t.map(peek))}
+}
+// lớp đang xoay có nhìn thấy không
+const normalOf=m=>mul(m.k,m.hi>8?1:m.lo<-8?-1:0);
+const seen=n=>view(n)[2]>.05||!(n[0]||n[1]||n[2]);
+// SUB: chia thời gian còn lại cho những việc còn phải làm
+let subTime=Math.min(60,+load('wca-sub')||20);
+function setSub(v){v=Math.round(Math.min(60,Math.max(1,+v||20)));subTime=v;save('wca-sub',v);return v}
+function subPicker(box){
+ const row=el('div','',box);row.className='sub';el('b','SUB:',row);
+ const inp=el('input','',row);inp.type='number';inp.inputMode='numeric';inp.min=1;inp.max=60;inp.value=subTime;
+ inp.oninput=()=>{if(+inp.value>=1)setSub(inp.value)};inp.onchange=()=>inp.value=setSub(inp.value);
+ for(const v of[1,6,20,40,60])el('button',String(v),row).onclick=()=>inp.value=setSub(v);
+}
+function tick(now){
+ // đồng hồ giải, không tính lúc tạm dừng
+ if(sol.last&&!sol.paused&&sol.steps[sol.i])sol.t+=now-sol.last;
+ sol.last=now;elapsed=sol.t;
+}
+function pace(){
+ let w=0;const turns=cubeish()?1.3:1.1;
+ for(const q of sol.queue)w+=q.peek?1.5:turns;
+ for(const st of sol.steps.slice(sol.i+(sol.busy?1:0)))w+=st.moves.length*turns+4;
+ return Math.max(0,sol.sub*960-sol.t)/Math.max(1,w);
+}
+function humanMove(now){
+ const u=pace(),q=sol.queue[0];
+ // SUB càng thấp càng ít lật cả khối: dưới 8 giây thì không lật
+ const flips=!sol.demo&&Math.random()<(sol.sub-8)/30;
+ if(u<24){
+  // cần nhanh hơn tốc độ khung hình: làm vài bước mỗi khung
+  trick('⚡ Xoay siêu tốc: double flick liên tục');
+  for(let n=Math.ceil(24/Math.max(u,1));n>0&&sol.queue.length;n--){const m=sol.queue.shift();apply(m.m,m.d);count++}
+  ver++;return;
+ }
+ if(!q.peek&&cubeish()&&!isRot(q.m)){
+  const n=normalOf(q.m);
+  if((n[0]||n[1]||n[2])&&view(n)[2]<.05&&!q.turnedOnce&&(q.turnedOnce=true)&&flips){
+   // mặt cần xoay đang khuất: xoay cả khối cho dễ cầm
+   const w=['y',"y'",'x',"x'",'y2'].map(rotMove).find(w=>view(rot(n,w.m.k,w.m.a*w.d))[2]>.3);
+   if(w){if(user(w.m,w.d,'solve')){anim.dur=Math.min(u*1.1,Math.abs(w.d)>1?520:340);remap(w.m,w.d);sol.queue[0]={...sol.queue[0],turnedOnce:true};sol.wait=now+u*1.3;showStep()}return}
+  }
+ }
+ if(!cubeish()&&!P.d4&&q.m.k){
+  const n=normalOf(q.m);
+  if((n[0]||n[1]||n[2])&&view(n)[2]<-.15&&!q.turnedOnce&&flips){
+   const flat=Math.hypot(n[0],n[2]);
+   sol.look={yaw:flat>.3?Math.atan2(-n[0],n[2])-.45:yaw,pitch:n[1]<-.5?-.55:.5};
+   q.turnedOnce=true;sol.wait=now+Math.min(u,600);return;
+  }
+ }
+ sol.queue.shift();
+ if(!user(q.m,q.d,'solve')){sol.wait=now+200;return}
+ const gap=u*(q.peek?1.5:rnd2(.65,1.35));
+ anim.dur=Math.min(gap*.7,q.peek?360:rnd2(160,280)*(Math.abs(q.d)>1&&!P.sq?1.4:1));
+ sol.wait=now+gap;
+ // dư thời gian thì vừa nghĩ vừa nghiêng khối ngó quanh
+ if(gap>700&&sol.sub>=15&&!sol.demo)sol.look={yaw:-.6+rnd2(-.5,.5),pitch:.5+rnd2(-.2,.25)};
+}
+let lastEase=0;
+function easeView(now){
+ const dt=Math.max(0,Math.min(50,now-lastEase));lastEase=now;
+ if(!sol.look||sol.paused||drag)return;
+ const k=1-Math.exp(-dt/260),dy=Math.atan2(Math.sin(sol.look.yaw-yaw),Math.cos(sol.look.yaw-yaw));
+ yaw+=dy*k;pitch+=(sol.look.pitch-pitch)*k;
+ if(Math.abs(dy)<.02&&Math.abs(sol.look.pitch-pitch)<.02)sol.look=null;
+}
+function showHuman(){
+ const box=$('sol');box.textContent='';const st=sol.steps[sol.i];
+ if(!st&&sol.demo){const{method,again}=sol;trick('');el('p',`✅ Xong ${method}`,box);btns(box,[['↻ Xem lại',again],['📖 Danh sách',openF2L],['Đóng',closeSol]]);return}
+ if(!st){trick('');el('p',`✅ ${sol.method}: giải xong trong ${(sol.t/1000).toFixed(1)} giây (SUB ${sol.sub}).`,box);btns(box,[['Đóng',closeSol]]);return}
+ el('b',`🧍 SUB ${sol.sub} · ${sol.i+1}/${sol.steps.length}. ${st.title}`,box);el('p',st.why,box).className='why';
+ el('code',st.alg.slice(0,40).join(' ')+(st.alg.length>40?' …':''),box);
+ btns(box,[[sol.paused?'▶ Tiếp tục':'⏸ Tạm dừng',()=>{sol.paused=!sol.paused;showHuman()}],['Đóng',closeSol]]);
+}
+// ===== Finger trick =====
+function trick(t){const e=$('trick');if(e.textContent!==t)e.textContent=t}
+const TRICKS={
+ U:'U: búng ngón trỏ phải',"U'":"U': búng ngón trỏ trái",U2:'U2: double flick (trỏ rồi giữa)',
+ R:'R: cổ tay phải xoay lên',"R'":"R': cổ tay phải xoay xuống",R2:'R2: cổ tay phải xoay 2 nấc',
+ L:'L: cổ tay trái xoay xuống',"L'":"L': cổ tay trái xoay lên",L2:'L2: cổ tay trái xoay 2 nấc',
+ F:'F: ngón trỏ phải đẩy lớp trước',"F'":"F': ngón trỏ trái đẩy lớp trước",F2:'F2: double flick lớp trước',
+ D:'D: búng ngón áp út trái',"D'":"D': búng ngón áp út phải",D2:'D2: double flick ngón áp út',
+ B:'B: ngón trỏ trái kéo lớp sau',"B'":"B': ngón trỏ phải kéo lớp sau",B2:'B2: double flick lớp sau',
+ M:'M: ngón áp út đẩy lớp giữa từ trên',"M'":"M': búng áp út từ dưới (M flick)",M2:'M2: double flick M (áp út rồi giữa)'};
+const COMBOS=[["R U R' U'",'Sexy move: cổ tay R, trỏ U'],["R' F R F'",'Sledgehammer: trỏ phải gạt F'],["F R' F' R",'Hedgeslammer'],["R U R' U R U2 R'",'Sune: một mạch, không đổi tay'],["R U' R'",'Trigger R: cổ tay + trỏ trái'],["R U R'",'Trigger R: cổ tay + trỏ phải']];
+function fingerTrick(q,rest,lead='Đang xài finger trick'){
+ let text;
+ if(cubeish()){
+  const t=cubeName(q),next=[t,...(rest||[]).slice(0,6).filter(x=>!x.peek).map(cubeName)];
+  const combo=COMBOS.find(([a])=>{const w=a.split(' ');return w.every((v,i)=>next[i]===v)});
+  if(isRot(q.m))text=t+': regrip, xoay cả khối bằng hai tay';
+  else if(combo)text=combo[1]+' ('+combo[0]+')';
+  else text=TRICKS[t]??(/^[rlufdb]/.test(t)?t+': cổ tay kéo 2 lớp cùng lúc':t+': ngón trỏ đẩy lớp');
+ }else if(P.sq&&q.m.slash)text='/: cổ tay phải gạt nửa khối (slash)';
+ else text=Math.abs(q.d)>1&&!P.d4?'double flick':q.d>0?'búng ngón trỏ trái':'búng ngón trỏ phải';
+ return `🖐 ${lead}: ${text}`;
+}
+// ===== Thư viện F2L (máy tìm và tự kiểm tra) =====
+const SLOTS={'Trước-phải':[1,1,-.6],'Trước-trái':[-1,1,.6],'Sau-phải':[1,-1,-2.45],'Sau-trái':[-1,-1,2.45]};
+const F2LC={};
+const algTurns=alg=>alg.split(' ').map(w=>{const[a,ls,d]=S.DEF[w[0]],n=w[1]==='2'?2:w[1]?-1:1;return[a,ls,((d*n)%4+4)%4]});
+const invAlg=a=>a.split(' ').reverse().map(w=>w[1]==='2'?w:w[1]?w[0]:w+"'").join(' ');
+function tidyAlg(words){
+ const out=[];for(const w of words){const n=w[1]==='2'?2:w[1]?3:1,l=out[out.length-1];
+  if(l&&l[0]===w[0]){const t=(l[1]+n)%4;out.pop();if(t)out.push([w[0],t])}else out.push([w[0],n])}
+ return out.map(([f,n])=>f+(n===2?'2':n===3?"'":'')).join(' ');
+}
+function f2lList(slot,advanced){
+ const key=slot+advanced;if(F2LC[key])return F2LC[key];
+ const[sx,sz]=SLOTS[slot],at=(p,n)=>S.FI[p.join()+'|'+n.join()];
+ const corner=(x,z)=>[at([x,-1,z],[0,-1,0]),at([x,-1,z],[x,0,0]),at([x,-1,z],[0,0,z])],edge=(x,z)=>[at([x,0,z],[0,0,z]),at([x,0,z],[x,0,0])];
+ const keep=[];for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])keep.push(at([x,-1,z],[0,-1,0]),at([x,-1,z],[x,0,z]));
+ for(const[x,z]of[[1,1],[-1,1],[1,-1],[-1,-1]])if(x!==sx||z!==sz)keep.push(...corner(x,z),...edge(x,z));
+ const mine=[...corner(sx,sz),...edge(sx,sz)],cw=mine[0],ef=mine[3];
+ // công thức ứng viên: giữ lại những cái không phá chữ thập và 3 khe kia
+ const all=[...Array(54).keys()],turnsOf={},T=w=>turnsOf[w]??=algTurns(w)[0];
+ const found=new Map();
+ const tryAlg=words=>{
+  let p=all;for(const w of words){const[a,ls,q]=T(w);p=S.turn(p,a,ls,q)}
+  if(keep.some(i=>p[i]!==i))return;
+  const eff=p.join(),alg=tidyAlg(words);if(!alg)return;
+  const cost=alg.split(' ').reduce((c,w)=>c+({R:1,U:1,F:1.1,L:1.25,D:1.5,B:1.6}[w[0]]??1.4),0),old=found.get(eff);
+  if(!old||cost<old.cost)found.set(eff,{p,alg,cost});
+ };
+ const ALL=f=>[f,f+"'",f+'2'],U=ALL('U'),sides=['R','L','F','B'].flatMap(f=>[f,f+"'"]);
+ for(const u of U)tryAlg([u]);
+ for(const x of sides)for(const u of U)tryAlg([x,u,invAlg(x)]);
+ if(advanced){
+  const set=['R','L','F','U'].flatMap(ALL).concat("B","B'");
+  for(const a of set)for(const b of set)for(const c of set){if(a[0]===b[0]||b[0]===c[0])continue;
+   for(const x of sides)if(x[0]!==a[0]&&x[0]!==c[0])tryAlg([x,a,b,c,invAlg(x)]);
+   for(const d of set)if(c[0]!==d[0])tryAlg([a,b,c,d]);
+  }
+ }
+ const macros=[...found.values()],id=p=>p[cw]+','+p[ef];
+ const best=new Map([[id(all),{p:all,cost:0,words:[]}]]),open=[id(all)];
+ while(open.length){
+  let k=0;for(let i=1;i<open.length;i++)if(best.get(open[i]).cost<best.get(open[k]).cost)k=i;
+  const n=best.get(open.splice(k,1)[0]);
+  for(const m of macros){const p=n.p.map(i=>m.p[i]),kid=id(p),cost=n.cost+m.cost,old=best.get(kid);
+   if(!old||cost<old.cost-1e-9){best.set(kid,{p,cost,words:[...n.words,...m.alg.split(' ')]});if(!open.includes(kid))open.push(kid)}}
+ }
+ // gộp các thế chỉ khác nhau một lần xoay U thành một trường hợp
+ const seen=new Set([id(all)]),cases=[];
+ for(const[k,n]of[...best].sort((a,b)=>a[1].cost-b[1].cost)){
+  if(seen.has(k))continue;let p=n.p;const cls=[];
+  for(let i=0;i<4;i++){cls.push(id(p));seen.add(id(p));p=S.turn(p,...algTurns('U')[0])}
+  const pick=cls.map(c=>best.get(c)).sort((a,b)=>a.cost-b.cost)[0];
+  cases.push({alg:invAlg(tidyAlg(pick.words)),state:pick.p,corner:pick.p[cw],edge:pick.p[ef]});
+ }
+ // mô tả vị trí
+ const where={},faceName={'1,0,0':'phải','-1,0,0':'trái','0,1,0':'trên','0,-1,0':'dưới','0,0,1':'trước','0,0,-1':'sau'};
+ for(const[k,i]of Object.entries(S.FI)){const[p,n]=k.split('|');where[i]={p:p.split(',').map(Number),n}}
+ const place=p=>[p[1]>0?'trên':p[1]<0?'đáy':'giữa',p[2]>0?'trước':p[2]<0?'sau':'',p[0]>0?'phải':p[0]<0?'trái':''].filter(Boolean).join('-');
+ for(const c of cases){
+  const a=where[c.corner],b=where[c.edge],cu=a.p[1]>0,eu=b.p[1]>0;
+  c.group=cu&&eu?0:cu?1:eu?2:3;
+  c.text=`Góc ${place(a.p)}, trắng quay ${faceName[a.n]} · Cạnh ${place(b.p)}, màu trước quay ${faceName[b.n]}`;
+ }
+ cases.sort((a,b)=>a.group-b.group);
+ return F2LC[key]=cases;
+}
+// ===== Thư viện công thức có hình =====
+let f2lSlot='Trước-phải',f2lAdv=false,libTab='F2L';
+// màu khi cầm chuẩn: vàng trên, trắng đáy, xanh lá trước
+const HOMECOL={'0,1,0':'#fff200','0,-1,0':'#ffffff','0,0,1':'#00d93a','0,0,-1':'#005bff','1,0,0':'#ff7b00','-1,0,0':'#ff1533'};
+let LOCS;
+function locs(){
+ if(LOCS)return LOCS;LOCS=[];
+ for(const[k,i]of Object.entries(S.FI)){const[p,n]=k.split('|');LOCS[i]={p:p.split(',').map(Number),n:n.split(',').map(Number)}}
+ return LOCS;
+}
+const runAlg=alg=>{let p=[...Array(54).keys()];for(const[a,ls,q]of algTurns(alg))p=S.turn(p,a,ls,q);return p};
+const svg=(box,body,label)=>`<svg viewBox="${box}" role="img" aria-label="${label}">${body}</svg>`;
+const poly=(pts,c)=>`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(2)).join()).join(' ')}" fill="${c}" stroke="#08090c" stroke-width=".09" stroke-linejoin="round"/>`;
+// hình khối 3D: pos = thế cần vẽ, pick(i) = màu của sticker nhà i
+function cubePic(pos,pick,slot=[1,1],below=false){
+ const L=locs(),[sx,sz]=slot,spin=([x,y,z])=>sx>0?(sz>0?[x,y,z]:[-z,y,x]):(sz>0?[z,y,-x]:[-x,y,-z]),h=below?-1:1;
+ let out='';
+ pos.forEach((at,i)=>{
+  const n=spin(L[at].n);if(n[0]+h*n[1]+n[2]<=0)return;
+  const c=add(spin(L[at].p),mul(n,.5)),a=n[0]?[0,1,0]:[1,0,0],b=n[2]?[0,1,0]:[0,0,1];
+  const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const[x,y,z]=add(c,add(mul(a,u*.5),mul(b,v*.5)));return[(x-z)*.866,h*(x+z)*.5-y]});
+  out+=poly(pts,pick(i));
+ });
+ return svg('-2.8 -3.1 5.6 6.2',out,'Hình khối');
+}
+// hình nhìn từ trên xuống: ô lớn là mặt trên, dải nhỏ là mặt bên
+function topPic(pos,pick,arrows){
+ const L=locs();let out='';const cell={};
+ pos.forEach((at,i)=>{
+  const{p,n}=L[at];if(p[1]!==1)return;const[x,,z]=p;
+  if(n[1]===1){out+=poly([[x-.5,z-.5],[x+.5,z-.5],[x+.5,z+.5],[x-.5,z+.5]],pick(i));cell[i]=[x,z]}
+  else if(!n[1]){const w=.46,cx=x+n[0]*.72,cz=z+n[2]*.72,dx=n[0]?.16:w,dz=n[2]?.16:w;out+=poly([[cx-dx,cz-dz],[cx+dx,cz-dz],[cx+dx,cz+dz],[cx-dx,cz+dz]],pick(i))}
+ });
+ if(arrows){
+  // mỗi vòng hoán vị: đổi 2 viên = một mũi tên hai đầu; góc màu đỏ, cạnh màu đen
+  const to={},key=(x,z)=>x+','+z;
+  for(const i in cell){const h=L[i].p,[x,z]=cell[i];if(h[0]!==x||h[2]!==z)to[key(x,z)]=key(h[0],h[2])}
+  const drawn=new Set();
+  const head=(x,z,ux,uz,c)=>`<polygon points="${x},${z} ${x-ux*.3-uz*.16},${z-uz*.3+ux*.16} ${x-ux*.3+uz*.16},${z-uz*.3-ux*.16}" fill="${c}"/>`;
+  for(const from in to){
+   const next=to[from],swap=to[next]===from;if(swap&&drawn.has(next+'>'+from))continue;drawn.add(from+'>'+next);
+   let[x,z]=from.split(',').map(Number),[a,b]=next.split(',').map(Number);
+   const corner=x&&z,k=corner?1.1:.86,c=corner?'#c4001a':'#111';x*=k;z*=k;a*=k;b*=k;
+   const len=Math.hypot(a-x,b-z),ux=(a-x)/len,uz=(b-z)/len,p=[x+ux*.12,z+uz*.12],q=[a-ux*.12,b-uz*.12];
+   out+=`<line x1="${p[0]+(swap?ux*.22:0)}" y1="${p[1]+(swap?uz*.22:0)}" x2="${q[0]-ux*.22}" y2="${q[1]-uz*.22}" stroke="${c}" stroke-width=".1"/>`+head(q[0],q[1],ux,uz,c)+(swap?head(p[0],p[1],-ux,-uz,c):'');
+  }
+ }
+ return svg('-2 -2 4 4',out,'Mặt trên');
+}
+const homeColor=i=>HOMECOL[locs()[i].n.join()];
+const GREY='#4a4f5c';
+const ollPic=alg=>topPic(runAlg(invAlg(alg)),i=>locs()[i].n[1]===1?'#fff200':GREY);
+const pllPic=alg=>topPic(runAlg(invAlg(alg)),homeColor,true);
+function f2lPic(c,slot){
+ const[sx,sz]=SLOTS[slot];
+ return cubePic(runAlg(invAlg(c.alg)),i=>{const{p}=locs()[i];return p[1]===1?GREY:homeColor(i)},[sx,sz]);
+}
+// Cross ví dụ: công thức giải và tên thế
+const CROSSEX=[
+ ['Cắm thẳng từ tầng trên',"F2"],
+ ['Trên đầu, trắng quay ra trước',"U' R' F R"],
+ ['Cạnh nằm ở tầng giữa',"F'"],
+ ['Cạnh giữa, trắng quay ra trước',"D R' D'"],
+ ['Đúng chỗ nhưng bị lật',"F' D R' D'"],
+ ['Hai cạnh đối nhau',"F2 B2"],
+ ['Hai cạnh kề nhau',"F2 R2"],
+ ['Cắm cạnh rồi xoay D cho khớp',"R2 D"],
+];
+// hai hình: nhìn từ trên và nhìn từ đáy, để không sót cạnh nào
+const crossPic=alg=>{const pos=runAlg(invAlg(alg)),pick=i=>{const{p}=locs()[i],z=p.filter(v=>!v).length;return z===2||p[1]===-1&&z===1?homeColor(i):GREY};return`<i>${cubePic(pos,pick)}${cubePic(pos,pick,[1,1],true)}</i>`};
+// ===== Công thức phổ biến trong giới speedcube (mỗi công thức được máy kiểm tra lại) =====
+const EXTRA=["x R' U R' D2 R U' R' D2 R2 x'","x R2 D2 R U R' D2 R U' R x'","x' R U' R' D R U R' D' R U R' D R U' R' D' x","R' U L' U2 R U' R' U2 R L","L' U' L F L' U' L U L F' L2 U L U","R U R' F' R U R' U' R' F R2 U' R' U'",
+"R U R' F' R U2 R' U2 R' F R U R U2 R'","R' U2 R U2 R' F R U R' U' R' F' R2","R' U R' U' R D' R' D R' U D' R2 U' R2 D R2","r' D' F r U' r' F' D r2 U r' U' r' F r F'","F' R U R' U' R' F R2 F U' R' U' R U F' R'",
+"M2 U M U2 M' U M2","M2 U' M U2 M' U' M2","R2 U' R' U' R U R U R U' R","R' U R' U' R' U' R' U R U R2","M2 U' M2 U2 M2 U' M2","M2 U M2 U M' U2 M2 U2 M'","R U R' U' R' F R F'","F R' F' R U R U' R'","F R U' R' U' R U R' F'",
+"F U R U' R' F'","F R U R' U' F'","R' U' F' U F R","F R U R' U' R U R' U' R U R' U' F'","f R U R' U' R U R' U' f'","R U R' U R U' R' U R U2 R'","R U2 R' U' R U' R'","R U R' U R U2 R'","L' U' L U' L' U2 L","L' U2 L U L' U L",
+"R2 D' R U2 R' D R U2 R","x' R U R' D R U' R' D' x","x R' U R D' R' U' R D x'","M' U M U2 M' U M","R U R' U' M' U R U' r'","r U R' U' r' F R F'","r U R' U R U2 r'","l' U' L U' L' U2 l","F R' F' R U2 R U2 R'"];
+const rotCount=a=>a.split(' ').filter(w=>/^[xyz]/.test(w)).length;
+const TURNS=['R','L','U','D','F','B','M','r','l','u','d','f','b'].flatMap(t=>[t,t+"'",t+'2']);
+let PERM;const perm=w=>(PERM??={})[w]??=runAlg(w);
+// viết lại công thức sao cho không phải xoay khối (x y z), hiệu quả giữ nguyên
+function derotate(alg){
+ let O=[...Array(54).keys()];const out=[];
+ for(const w of alg.split(' ')){
+  const m=perm(w);
+  if(/^[xyz]/.test(w)){O=O.map(i=>m[i]);continue}
+  const t=TURNS.find(t=>{const q=perm(t);return O.every((v,i)=>O[q[i]]===m[v])});
+  if(!t)return null;out.push(t);
+ }
+ return O.every((v,i)=>v===i)?out.join(' '):null;
+}
+const UU=['','U','U2',"U'"],glue=(...a)=>a.filter(Boolean).join(' ');
+const then=(p,a)=>{if(!a)return p;const q=runAlg(a);return p.map(i=>q[i])};
+let POOL;
+function pool(){
+ if(POOL)return POOL;
+ const hand=[...new Set([...S.OLL,...Object.values(S.PLL),...EXTRA])];
+ const mirror=a=>a.split(' ').map(w=>{const t=w[0],n=w.slice(1),m={R:'L',L:'R',r:'l',l:'r'}[t]??t;return m+('Mx'.includes(t)||n==='2'?n:n?'':"'")}).join(' ');
+ const spin=a=>{const c={R:'F',F:'L',L:'B',B:'R',r:'f',f:'l',l:'b',b:'r'};return/[Mxz]/.test(a)?null:a.split(' ').map(w=>(c[w[0]]??w[0])+w.slice(1)).join(' ')};
+ const seen=new Set();POOL=[];
+ const add=(a,made)=>{if(!a||seen.has(a))return;seen.add(a);POOL.push({a,made,p:runAlg(a)})};
+ for(const a of hand){add(a,0);const d=derotate(a);if(d)add(d,0)}
+ for(const a of hand)for(const v of[mirror(a),invAlg(a)]){add(v,1);let t=v;for(let k=0;k<3&&(t=spin(t));k++)add(t,1)}
+ return POOL;
+}
+const score=c=>rotCount(c.alg)*1000+c.made*100+c.alg.split(' ').reduce((n,w)=>n+1+(/[BDbd]/.test(w)?.6:0),0);
+// mọi công thức giải được đúng thế trong hình
+function alternatives(main,oll){
+ const L=locs(),state=runAlg(invAlg(main)),after=UU.map(u=>then(state,u)),auf=UU.map(u=>u?runAlg(u):[...Array(54).keys()]);
+ const low=p=>p.every((at,i)=>L[i].p[1]===1||at===i);
+ const oriented=p=>low(p)&&p.every((at,i)=>L[i].p[1]!==1||(L[i].n[1]===1)===(L[at].n[1]===1));
+ const out=new Map();
+ for(const c of pool())for(let i=0;i<4;i++){
+  const p=after[i].map(v=>c.p[v]);let alg=null;
+  if(oll){if(oriented(p))alg=glue(UU[i],c.a)}
+  else{const j=auf.findIndex(u=>p.every((v,k)=>u[v]===k));if(j>=0)alg=glue(UU[i],c.a,UU[j])}
+  if(alg){if(alg!==main)out.set(c.a,{alg,made:c.made});break}
+ }
+ const all=[...out.values()].sort((a,b)=>score(a)-score(b));
+ return[...all.filter(c=>!c.made),...all.filter(c=>c.made).slice(0,6)].sort((a,b)=>score(a)-score(b)).slice(0,10);
+}
+// công thức chính: không xoay khối, mũi tên ít nhất
+function mainAlg(alg,oll,name){
+ let a=derotate(alg)??alg;
+ if(!oll){
+  const L=locs(),moved=p=>p.filter((at,i)=>L[i].p[1]===1&&L[i].n[1]===1&&at!==i).length;
+  const state=runAlg(invAlg(a)),n=UU.map(u=>moved(then(state,u)));
+  // hình chuẩn: A, E, G, H, U, Z là hoán vị chẵn; các PLL còn lại là lẻ
+  const odd=p=>{const at={};p.forEach((to,i)=>{const{p:h,n:d}=L[i];if(h[1]===1&&d[1]===1&&h[0]&&h[2])at[h[0]+','+h[2]]=L[to].p[0]+','+L[to].p[2]});
+   const seen=new Set();let c=0;for(const x in at){if(!seen.has(x)){let y=x;while(!seen.has(y)){seen.add(y);y=at[y];c++}c--}}return c%2};
+  const want=/^[AEGHUZ]/.test(name)?0:1;
+  const k=[0,1,2,3].filter(i=>odd(then(state,UU[i]))===want).sort((a,b)=>n[a]-n[b]||a-b)[0]??0;
+  if(k)a=glue(UU[(4-k)%4],a);
+ }
+ return a;
+}
+// lời giải tự động cũng dùng bản không xoay khối (hiệu quả y hệt)
+for(const t of[S.OLL,S.PLL])for(const k in t)t[k]=derotate(t[k])??t[k];
+function moreButton(list,main,oll,name,why){
+ const more=el('button','➕ Công thức khác',list);more.className='more';
+ more.onclick=()=>{
+  const box=document.createElement('div');box.className='alts';more.replaceWith(box);
+  const alts=alternatives(main,oll);
+  if(!alts.length)el('small','Chưa có công thức khác cho thế này.',box);
+  for(const c of alts){const b=el('button','',box);el('code',c.alg,b);el('small',`${c.alg.split(' ').length} nước · ${rotCount(c.alg)?rotCount(c.alg)+' lần xoay khối':'không xoay khối'}${c.made?' · bản đối xứng/đảo':''}`,b);b.onclick=()=>demoAlg(name,why,c.alg,-.6,.75)}
+ };
+}
+function card(list,pic,title,sub,f){
+ const b=el('button','',list);b.className='case';b.innerHTML=pic;const t=el('span','',b);el(pic[1]==='i'?'strong':'code',title,t);el('small',sub,t);b.onclick=f;
+}
+function openF2L(){
+ closeSol();$('moves').hidden=true;document.body.classList.add('solving','lib');
+ const box=$('sol');
+ const tab=(parent,t,on,f)=>{const b=el('button',t,parent);if(on)b.className='on';b.onclick=f};
+ const bar=()=>{const r=el('div','',box);r.className='tabbar';return r};
+ const main=bar();for(const[k,t]of[['F2L','F2L'],['OLL','OLL 57'],['PLL','PLL 21'],['Cross','Cross']])tab(main,t,libTab===k,()=>{libTab=k;openF2L()});tab(main,'✕',false,closeSol);
+ if(libTab==='F2L'){
+  const top=bar();for(const k in SLOTS)tab(top,k,k===f2lSlot,()=>{f2lSlot=k;openF2L()});
+  const lv=bar();tab(lv,'Cơ bản',!f2lAdv,()=>{f2lAdv=false;openF2L()});tab(lv,'Nâng cao',f2lAdv,()=>{f2lAdv=true;openF2L()});
+ }
+ const list=el('div','Đang tìm công thức…',box),what=libTab,slot=f2lSlot,adv=f2lAdv;list.className='cases';
+ setTimeout(()=>{
+  if(!list.isConnected)return;list.textContent='';
+  if(what==='OLL')S.OLL.forEach((raw,i)=>{const alg=mainAlg(raw,true),name=`OLL ${i+1}`,why='Lật cho mặt vàng lên hết.';card(list,ollPic(alg),name,alg,()=>demoAlg(name,why,alg,-.6,.75));moreButton(list,alg,true,name,why)});
+  else if(what==='PLL'){el('p','Mũi tên đỏ: góc. Mũi tên đen: cạnh. Hai đầu là đổi chỗ cho nhau.',list);Object.entries(S.PLL).forEach(([n,raw])=>{const alg=mainAlg(raw,false,n),name=`${n}-perm`,why='Mũi tên trong hình: viên nào cần đi về đâu.';card(list,pllPic(alg),name,alg,()=>demoAlg('PLL '+name,why,alg,-.6,.75));moreButton(list,alg,false,'PLL '+name,why)})}
+  else if(what==='Cross'){el('p','Mỗi thế có 2 hình: nhìn từ trên và nhìn từ đáy (chữ thập trắng).',list);CROSSEX.forEach(([t,alg])=>card(list,crossPic(alg),t,alg,()=>demoAlg(`Cross: ${t}`,'Nhìn đáy khối: cạnh trắng phải khớp màu với tâm bên.',alg,-.6,-.6)))}
+  else{
+   const groups=['Góc và cạnh đều ở tầng trên','Góc ở trên, cạnh trong khe','Cạnh ở trên, góc trong khe','Cả hai trong khe'];let g2=-1;
+   f2lList(slot,adv).forEach((c,i)=>{
+    if(c.group!==g2){g2=c.group;el('b',groups[g2],list)}
+    card(list,f2lPic(c,slot),`${i+1}. ${c.alg}`,c.text,()=>demoAlg(`F2L số ${i+1}, khe ${slot.toLowerCase()}`,c.text,c.alg,SLOTS[slot][2],.55));
+   });
+  }
+ },60);
+}
+// xoay mẫu một công thức trên khối
+function demoAlg(title,why,alg,vy,vp){
+ if(anim)return;
+ setup(name);
+ for(const w of ['z2',...invAlg(alg).split(' ')]){const q=gameMove(w);apply(q.m,q.d)}
+ yaw=vy;pitch=vp;P.log=[];
+ const words=alg.split(' ');
+ sol={method:title,guide:false,human:true,demo:true,sub:Math.max(3,Math.round(words.length*.6)),t:0,last:0,i:0,j:0,acc:0,wrong:[],queue:[],busy:false,wait:performance.now()+1200,again:()=>demoAlg(title,why,alg,vy,vp),
+  steps:[{title,why,moves:words.map(gameMove),alg:words}]};
+ $('moves').hidden=true;elapsed=0;count=0;ver++;showStep();playStep(true);
+}
+// ===== 4D: khép thành 3x3, dạng 2D và cách giải theo loại viên =====
+let folded=false,fold=0,foldAt=0,foldFrom=0;
+const foldMoving=()=>fold!==(folded?1:0);
+// xoay một khối bên ngoài = xoay một mặt của 3x3
+const FOLD=[['R',0,1,-1],['L',0,-1,1],['U',1,1,-1],['D',1,-1,1],['F',2,1,-1],['B',2,-1,1]].map(([t,i,sg,d])=>[t,{a:(i+1)%3,b:(i+2)%3,i,s:sg},d]);
+function toggleFold(){folded=!folded;foldFrom=fold;foldAt=performance.now();drag=null;if(folded&&flat){flat=false;save('wca-flat','0')}ver++;buttons()}
+function sceneFold(angle,now){
+ const cam=camera(),m=anim?.m,list=[],t=fold,small=P.small,K=small?.75:.52,sp=small?K/2:K,fh=small?K:1.5*K,h=half4();
+ for(const it of P.items){
+  const spin=m&&hit4(it,m)?angle:0,tr=v=>spin?rot4(v,m,spin):v;
+  const i=it.n.findIndex(v=>v),axes=[0,1,2,3].filter(j=>j!==i),mid=it.p.map((v,j)=>j===i?it.n[i]:v*gap4());
+  const face=i<3&&it.p[3]===-1; // 54 ô nằm sát khối giữa thành vỏ 3x3
+  if(t>=1&&!face)continue;
+  if(!face&&tr(mid)[3]>.8)continue;
+  if(face){
+   // vị trí đích: một ô vuông trên mặt khối 3x3
+   const flatAt=(du,dv,w,dn)=>{const p=[0,1,2].map(j=>it.p[j]*sp);p[i]=it.n[i]*(fh+dn);const[u,v]=[0,1,2].filter(j=>j!==i);p[u]+=du*K*w;p[v]+=dv*K*w;const q=tr([...p,0]);return[q[0],q[1],q[2]]};
+   const mix=(a,b)=>add(a,mul(sub(b,a),t));
+   if(t>=1){
+    const nv=tr([...it.n.slice(0,3),0]).slice(0,3),c=flatAt(0,0,0,0);
+    if(dot(nv,sub(cam,c))<=0)continue;
+    const sq=w=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>flatAt(x,y,w,0));
+    list.push({it,i,flat:true,dist:Math.hypot(...sub(cam,c)),base:sq(.5),top:sq(.44)});continue;
+   }
+   const faces=[];
+   for(const u of axes)for(const sg of[-1,1]){
+    const[v,w]=axes.filter(j=>j!==u);
+    faces.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{
+     const d=[0,0,0,0];d[u]=sg;d[v]=x;d[w]=y;
+     const from=to3(tr(mid.map((c,j)=>c+d[j]*h))),[a,b]=[0,1,2].filter(j=>j!==i);
+     return mix(from,flatAt(d[a],d[b],.44,d[3]*.012*it.n[i]));
+    }));
+   }
+   const center=mean(faces.flat());list.push({it,i,center,faces,dist:Math.hypot(...sub(cam,center))});
+  }else{
+   // ô bị ẩn thu nhỏ dần rồi biến mất
+   const center=to3(tr(mid)),faces=[];
+   for(const u of axes)for(const sg of[-1,1]){
+    const[v,w]=axes.filter(j=>j!==u);
+    faces.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{const p=mid.slice();p[u]+=sg*h;p[v]+=x*h;p[w]+=y*h;return add(mul(center,1-t),mul(sub(to3(tr(p)),center),1-t))}));
+   }
+   list.push({it,i,center:mul(center,1-t),faces,dist:Math.hypot(...sub(cam,mul(center,1-t)))});
+  }
+ }
+ list.sort((a,b)=>b.dist-a.dist);
+ for(const o of list){
+  if(o.flat){const q=o.base.map(project);fill(q,bare?dim(o.it.c):'#0b0b0d');soft(o.top.map(project),o.it.c,bare?.14:.3);polys.push({q,it:o.it,i:o.i});continue}
+  g.strokeStyle='#0b0b0d';g.lineWidth=1;g.lineJoin='round';
+  for(const pts of o.faces){
+   const mid=mean(pts);let n=unit(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));if(!isFinite(n[0]))continue;if(dot(n,sub(mid,o.center))<0)n=mul(n,-1);
+   const see=dot(n,unit(sub(cam,mid)));if(see<=0)continue;
+   roundPath(pts.map(project),bare?.14:.28);g.fillStyle=shade(o.it.c,see);if(bare)g.strokeStyle=dim(o.it.c);g.fill();g.stroke();
+  }
+ }
+}
+function stepFold(now){
+ if(!foldMoving())return;
+ const k=Math.min(1,(now-foldAt)/900),to=folded?1:0;
+ fold=k>=1?to:foldFrom+(to-foldFrom)*(k*k*(3-2*k));
+}
+// dạng 2D: 8 khối con, mỗi khối là 3 lát 3x3
+const CELLS=[['Phải',0,1,'R'],['Trái',0,-1,'L'],['Trên',1,1,'U'],['Dưới',1,-1,'D'],['Trước',2,1,'F'],['Sau',2,-1,'B'],['Giữa',3,-1,'I'],['Ngoài',3,1,'O']];
+// ký hiệu nước đi: chữ khối con + trục quay, vd Rz, Ux'
+let sel4='R';
+function cellButtons(){
+ row(CELLS.map(c=>[c[3],()=>{sel4=c[3];buttons()}]));
+ const top=$('moves').lastChild;top.style.gridTemplateColumns='repeat(8,1fr)';[...top.children].forEach((b,j)=>b.classList.toggle('on',CELLS[j][3]===sel4));
+ const[,i,side]=CELLS.find(c=>c[3]===sel4),axes=[0,1,2,3].filter(j=>j!==i);
+ row([1,-1].flatMap(d=>axes.map(c=>{const[a,b]=axes.filter(j=>j!==c);return[sel4+'xyzw'[c]+(d<0?"'":''),()=>user({a,b,i,s:side},d)]})));
+}
+// chữ R L U D F B I O nằm giữa mỗi khối con
+function cellTags(){
+ g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle';
+ for(const[,i,side,code]of CELLS){
+  if(i===3&&side===1)continue; // khối O nằm ngoài, không vẽ
+  const c=[0,0,0,0];c[i]=side;const[x,y]=project(to3(c));
+  g.fillStyle=code===sel4?'#ffd60a':'rgba(12,14,20,.78)';g.beginPath();g.arc(x,y,9,0,TAU);g.fill();
+  g.fillStyle=code===sel4?'#111':'#fff';g.fillText(code,x,y+.5);
+ }
+ g.textBaseline='alphabetic';
+}
+function drawNet4(){
+ polys=[];const W=VW,H=VH,cw=W/2,ch=(H-34)/4,N=P.small?2:3,size=Math.min((cw-18)/(N*N),(ch-20)/N),wide=size*N*N+(N-1)*4;
+ g.textAlign='center';g.font='12px system-ui';
+ CELLS.forEach(([label,i,sg,code],k)=>{
+  const x0=(k%2)*cw+(cw-wide)/2,y0=(k/2|0)*ch+51,[u,v,w]=[0,1,2,3].filter(j=>j!==i);
+  g.fillStyle='#8a93a8';g.fillText(code+' · '+label,(k%2)*cw+cw/2,y0-5);
+  for(const it of P.items){
+   if(it.n[i]!==sg)continue;
+   const at=q=>P.small?(q+1)/2:q+1,x=x0+at(it.p[w])*(size*N+4)+at(it.p[u])*size,y=y0+(N-1-at(it.p[v]))*size;
+   soft([[x+.7,y+.7],[x+size-.7,y+.7],[x+size-.7,y+size-.7],[x+.7,y+size-.7]],it.c,.3);
+  }
+ });
+}
+// cách giải: hoán vị 3 viên cùng loại (2 màu, 3 màu, 4 màu), mỗi loại không đụng loại khác
+let K4;
+function kit4(){
+ if(K4)return K4;
+ const stick=[];const key=(p,n)=>p.join()+'|'+n.join();const id={};
+ for(const it of cube4().items){const type=it.p.filter(v=>v).length;if(type<2)continue;id[key(it.p,it.n)]=stick.length;stick.push({p:it.p,n:it.n,type,piece:it.p.join()})}
+ const N=stick.length,moves=[];
+ for(let i=0;i<4;i++)for(const s of[1,-1]){const ax=[0,1,2,3].filter(j=>j!==i);for(const[a,b]of[[ax[0],ax[1]],[ax[0],ax[2]],[ax[1],ax[2]]])for(const d of[1,-1])moves.push({m:{a,b,i,s},d})}
+ // perm[k] = chỗ mới của ô đang ở k
+ for(const q of moves){const turn=v=>rot4(v,q.m,q.d*Math.PI/2).map(Math.round);q.perm=Int16Array.from(stick,(t,k)=>hit4(t,q.m)?id[key(turn(t.p),turn(t.n))]:k)}
+ const inverse=k=>k^1;
+ const run=(seq,out=new Int16Array(N))=>{for(let k=0;k<N;k++){let x=k;for(const j of seq)x=moves[j].perm[x];out[k]=x}return out};
+ // tìm hoán tử chỉ đổi đúng 3 viên
+ const base={2:[],3:[],4:[]},seenBase=new Set(),buf=new Int16Array(N);
+ // loại T: đổi đúng 3 viên loại T, không đụng loại đã giải trước (loại sau được phép xáo)
+ const offer=seq=>{
+  run(seq,buf);const moved={2:[],3:[],4:[]};for(let k=0;k<N;k++)if(buf[k]!==k)moved[stick[k].type].push(k);
+  for(const type of[2,3,4]){
+   const l=moved[type];
+   if(l.length===3*type&&new Set(l.map(k=>stick[k].piece)).size===3){
+    const a=l[0],b=buf[a],c=buf[b];
+    if(buf[c]===a&&stick[a].piece!==stick[b].piece&&stick[b].piece!==stick[c].piece&&stick[a].piece!==stick[c].piece){const sig=type+':'+a+','+b+','+c;if(!seenBase.has(sig)&&base[type].length<40){seenBase.add(sig);base[type].push({a,b,c,seq})}}
+   }
+   if(l.length)break;
+  }
+ };
+ const inv=seq=>seq.slice().reverse().map(inverse),comm=(x,y)=>[...x,...y,...inv(x),...inv(y)];
+ const M=moves.length,need=()=>base[2].length<12||base[3].length<12||base[4].length<12;
+ for(let x=0;x<M;x++)for(let y=0;y<M;y++)offer(comm([x],[y]));
+ for(let x=0;x<M&&need();x++)for(let y=0;y<M;y++){if(x>>3===y>>3)continue;const c=comm([x],[y]);for(let z=0;z<M;z++)offer(comm(c,[z]))}
+ for(let x=0;x<M&&need();x++)for(let y=0;y<M;y++){const xy=comm([x],[y]);for(let z=0;z<M;z+=1)for(let w=0;w<M;w+=5)offer(comm(xy,comm([z],[w])))}
+ // loang từ hoán tử gốc ra mọi vòng 3 viên, kèm đúng hướng của từng viên
+ const tables={};
+ for(const type of[2,3,4]){
+  const k=type,ids=stick.map((t,x)=>x).filter(x=>stick[x].type===type),at=new Int16Array(N).fill(-1);ids.forEach((x,j)=>at[x]=j);
+  const pc=[],pid={},of=[],num=[];
+  ids.forEach((x,j)=>{const key=stick[x].piece;if(!(key in pid)){pid[key]=pc.length;pc.push([])}of[j]=pid[key];num[j]=pc[pid[key]].length;pc[pid[key]].push(j)});
+  const n=pc.length,K4k=k*k*k*k,seen=new Int32Array(n*n*n*K4k),W=3*k;
+  const size=Math.ceil(n*(n-1)*(n-2)/3*[0,0,4,36,144][k])+16,img=new Uint8Array(size*W),who=new Uint8Array(size*3),from=new Int32Array(size),via=new Int8Array(size),len=new Uint16Array(size);
+  let tail=0,head=0;const F=new Uint8Array(ids.length),xs=new Uint8Array(W),ys=new Uint8Array(W);
+  const code=(A,B,C,a0,a1,b0,b1)=>(((A*n+B)*n+C)*K4k)+((num[a0]*k+num[a1])*k+num[b0])*k+num[b1];
+  // thêm một trạng thái: F[ô] = chỗ ô đó đi tới, (A,B,C) là ba viên theo chiều vòng
+  const add=(A,B,C,par,j,l)=>{
+   if(B<A&&B<C){const t=A;A=B;B=C;C=t}else if(C<A&&C<B){const t=C;C=B;B=A;A=t}
+   const h=code(A,B,C,F[pc[A][0]],F[pc[A][1]],F[pc[B][0]],F[pc[B][1]]);if(seen[h]||tail>=size)return;
+   const e=tail++;seen[h]=e+1;who[e*3]=A;who[e*3+1]=B;who[e*3+2]=C;from[e]=par;via[e]=j;len[e]=l;
+   for(let q=0;q<k;q++){img[e*W+q]=F[pc[A][q]];img[e*W+k+q]=F[pc[B][q]];img[e*W+2*k+q]=F[pc[C][q]]}
+  };
+  const bases=base[type].sort((x,y)=>x.seq.length-y.seq.length);
+  bases.forEach((q,r)=>{const p=run(q.seq);for(let j=0;j<ids.length;j++)F[j]=at[p[ids[j]]];
+   const A=of[at[q.a]],B=of[F[pc[A][0]]],C=of[F[pc[B][0]]];add(A,B,C,-r-1,0,q.seq.length)});
+  const perms=moves.map(q=>Uint8Array.from(ids,x=>at[q.perm[x]]));
+  while(head<tail){const e=head++;
+   for(let j=0;j<M;j++){const p=perms[j];
+    for(let q=0;q<W;q++){const x=pc[who[e*3+(q/k|0)]][q%k];xs[q]=p[x];ys[q]=p[img[e*W+q]];F[xs[q]]=ys[q]}
+    add(of[xs[0]],of[xs[k]],of[xs[2*k]],e,j,len[e]+2)}}
+  tables[type]={k,n,ids,at,pc,of,num,seen,img,who,from,via,len,bases,code,count:tail,W};
+ }
+ // công thức của một trạng thái: thế đặt, hoán tử gốc, trả thế
+ const macro=(type,e)=>{const T=tables[type],setup=[];while(T.from[e]>=0){setup.unshift(T.via[e]);e=T.from[e]}return[...inv(setup),...T.bases[-T.from[e]-1].seq,...setup]};
+ K4={stick,N,moves,run,macro,id,key,tables,found:[base[2].length,base[3].length,base[4].length]};
+ return K4;
+}
+function solve4(){
+ const K=kit4(),{stick,N,moves}=K;
+ // ô nào đang ở đâu, và đích của nó (theo màu tâm mỗi khối con)
+ const centre={};for(const it of P.items)if(it.p.filter(v=>v).length===1)centre[it.n.join()]=it.c;
+ // 2x2x2x2 không có tâm: lấy viên ở góc (-1,-1,-1,-1) làm mốc để biết mỗi khối con màu gì
+ if(P.small)for(const it of P.items.filter(o=>o.p.every(v=>v===-1))){const i=it.n.findIndex(v=>v),other=C8[C8.indexOf(it.c)^1];for(const side of[1,-1]){const n=[0,0,0,0];n[i]=side;centre[n.join()]=side<0?it.c:other}}
+ const types=P.small?[4]:[2,3,4];
+ const want=stick.map(t=>[centre[t.n.join()],...t.p.map((v,j)=>v&&!t.n[j]?centre[t.p.map((x,i)=>i===j?v:0).join()]:null).filter(Boolean).sort()].join());
+ const goal={};want.forEach((w,k)=>goal[w]=k);
+ const now={};for(const it of P.items)if(it.p.filter(v=>v).length>1)now[K.key(it.p,it.n)]=it.c;
+ const colors={};for(const it of P.items)(colors[it.p.join()]??=[]).push(it);
+ let where=stick.map((t,k)=>{if(!types.includes(t.type))return k;const c=now[K.key(t.p,t.n)],rest=colors[t.p.join()].filter(o=>o.n.join()!==t.n.join()).map(o=>o.c).sort();return goal[[c,...rest].join()]});
+ // where[k] = đích của ô đang nằm ở k
+ const apply=seq=>{const p=K.run(seq),next=Array(N);for(let k=0;k<N;k++)next[p[k]]=where[k];where=next};
+ const odd=type=>{const seen=new Set();let c=0;const at={};for(let k=0;k<N;k++)if(stick[k].type===type)at[stick[k].piece]=stick[where[k]].piece;
+  for(const x in at){let y=x;if(seen.has(y))continue;while(!seen.has(y)){seen.add(y);y=at[y];c++}c--}return c%2};
+ const steps=[],push=(title,why,seq)=>{
+  const out=[];for(const j of seq){const q=moves[j],l=out.at(-1);
+   if(l&&l.m===q.m){const d=((l.d+q.d)%4+4)%4;out.pop();if(d===1)out.push({m:q.m,d:1});else if(d===3)out.push({m:q.m,d:-1});else if(d===2)out.push({m:q.m,d:1},{m:q.m,d:1})}else out.push({m:q.m,d:q.d})}
+  if(out.length)steps.push({title,why,moves:out,alg:out.map(q=>moveName(q,0))});
+ };
+ // cùng một mặt phẳng phải dùng chung một đối tượng để gộp được
+ for(let j=1;j<moves.length;j+=2)moves[j].m=moves[j-1].m;
+ if(odd(2)){apply([0]);push('Chỉnh chẵn lẻ','Xoay một nấc trước để viên 2 màu và 3 màu không bị lẻ cặp.',[0])}
+ const names={2:['Viên 2 màu','24 viên nằm giữa mỗi mặt khối con. Làm trước vì công thức ngắn nhất.'],3:['Viên 3 màu','32 viên. Công thức hoán vị 3 viên này không đụng viên 2 màu đã xong.'],4:['Viên 4 màu (góc)','16 góc cuối cùng, không đụng viên 2 và 3 màu.']};
+ for(const type of types){
+  const T=K.tables[type],{k,n,ids,at,pc,of,num,seen,img,len,W}=T,seq=[];
+  // dest[x] = ô x (đánh số trong loại này) cần đi tới đâu
+  const dest=()=>Uint8Array.from(ids,x=>at[where[x]]);
+  const rand=m=>Math.random()*m|0;
+  // tra vòng A→B→C với hướng cho trước của A và B
+  const find=(A,B,C,a0,a1,b0,b1)=>{
+   let h;if(B<A&&B<C){const c=seen;h=(((B*n+C)*n+A)*k*k*k*k)+((num[b0]*k+num[b1])*k*k);
+    // hướng C→A chưa biết: thử mọi khả năng
+    for(let p=0;p<k;p++)for(let q=0;q<k;q++){const e=c[h+p*k+q]-1;if(e>=0&&img[e*W+2*k]===a0&&img[e*W+2*k+1]===a1)return e}return -1}
+   if(C<A&&C<B){h=((C*n+A)*n+B)*k*k*k*k;for(let p=0;p<k;p++)for(let q=0;q<k;q++){const e=seen[h+(p*k+q)*k*k+num[a0]*k+num[a1]]-1;if(e>=0&&img[e*W+2*k]===b0&&img[e*W+2*k+1]===b1)return e}return -1}
+   return seen[T.code(A,B,C,a0,a1,b0,b1)]-1;
+  };
+  // số viên đúng tăng thêm nếu dùng trạng thái e (vòng A,B,C theo thứ tự lưu)
+  const gain=(d,e)=>{let g=0;for(let i=0;i<3;i++){const X=T.who[e*3+i],Y=T.who[e*3+(i+1)%3];let was=true,will=true;
+    for(let q=0;q<k;q++){if(d[pc[X][q]]!==pc[X][q])was=false;const to=img[e*W+i*k+q];if(to!==d[pc[X][q]])will=false}
+    g+=(will?1:0)-(was?1:0)}return g};
+  // công thức tốt nhất (tăng nhiều viên đúng nhất, rồi ngắn nhất) với trạng thái d
+  const choose=(d,open)=>{
+   let best=-1,bg=0;
+   const offer=e=>{if(e<0)return;const g=gain(d,e);if(g>bg||g===bg&&g>0&&len[e]<len[best]){best=e;bg=g}};
+   for(const A of open){const [a0,a1]=pc[A],B=of[d[a0]];if(B===A)continue;
+    const [b0,b1]=pc[B],D=of[d[b0]];
+    if(D!==A&&D!==B)offer(find(A,B,D,d[a0],d[a1],d[b0],d[b1]));
+    if(bg<2)for(let C=0;C<n;C++){if(C===A||C===B)continue;for(const x of pc[C])for(const y of pc[C])if(x!==y)offer(find(A,B,C,d[a0],d[a1],x,y))}
+   }
+   return{e:best,g:bg};
+  };
+  const openOf=d=>{const o=[];for(let A=0;A<n;A++)if(pc[A].some(x=>d[x]!==x))o.push(A);return o};
+  const after=(d,e)=>{const r=d.slice();for(let i=0;i<3;i++){const X=T.who[e*3+i];for(let q=0;q<k;q++)r[img[e*W+i*k+q]]=d[pc[X][q]]}return r};
+  const use=e=>{const m=K.macro(type,e);apply(m);seq.push(...m)};
+  // bảng ánh xạ của một công thức: map.get(ô cũ) = ô mới
+  const mapOf=e=>{const M=new Map;for(let i=0;i<3;i++){const X=T.who[e*3+i];for(let q=0;q<k;q++)M.set(pc[X][q],img[e*W+i*k+q])}return M};
+  const perms=(a=>{const r=[],go=(p,rest)=>rest.length?rest.forEach(x=>go([...p,x],rest.filter(y=>y!==x))):r.push(p);go([],a);return r})([...Array(k).keys()]);
+  // cặp công thức: không viên nào đổi chỗ, viên A xoắn theo al, chỉ mượn B và C
+  const twist=(A,B,C,al)=>{
+   for(let t=0;t<200;t++){
+    const x=rand(k),y=(x+1+rand(k-1))%k,u=rand(k),v=(u+1+rand(k-1))%k,e1=find(A,B,C,pc[B][x],pc[B][y],pc[C][u],pc[C][v]);if(e1<0)continue;
+    const M=mapOf(e1),phi=new Map,psi=new Map;
+    for(let i=0;i<k;i++){phi.set(M.get(pc[A][i]),pc[A][al[i]]);psi.set(M.get(pc[C][i]),pc[C][i])}
+    const e2=find(B,A,C,phi.get(pc[B][0]),phi.get(pc[B][1]),psi.get(pc[A][0]),psi.get(pc[A][1]));if(e2<0)continue;
+    const N2=mapOf(e2);if(pc[A].some((z,i)=>N2.get(M.get(z))!==pc[A][al[i]])||pc[C].some(z=>N2.get(M.get(z))!==z))continue;
+    return[...K.macro(type,e1),...K.macro(type,e2)];
+   }
+   return null;
+  };
+  // một viên bị xoắn một mình: giao hoán tử của hai cặp công thức trên, chỉ chung viên A
+  const lone=(d,A)=>{
+   const tau=pc[A].map(x=>num[d[x]]),[B,C,D,E]=[...Array(n).keys()].filter(X=>X!==A).sort(()=>Math.random()-.5),back=q=>q.slice().reverse().map(j=>j^1);
+   for(const al of perms)for(const be of perms){
+    const ia=[],ib=[];al.forEach((v,i)=>ia[v]=i);be.forEach((v,i)=>ib[v]=i);
+    if(tau.some((v,i)=>ib[ia[be[al[i]]]]!==v))continue;
+    const t1=twist(A,B,C,al),t2=t1&&twist(A,D,E,be);if(!t2)continue;
+    return[...t1,...t2,...back(t1),...back(t2)];
+   }
+   return null;
+  };
+  for(let guard=0;guard<200;guard++){
+   const d=dest(),open=openOf(d);
+   if(!open.length)break;
+   const one=choose(d,open);
+   if(one.e>=0){use(one.e);continue}
+   // viên bị xoắn tại chỗ
+   if(open.length===1&&of[d[pc[open[0]][0]]]===open[0]){const m=lone(d,open[0]);if(m){apply(m);seq.push(...m);continue}}
+   for(let t=0;t<600;t++){
+    const A=open[rand(open.length)],B=rand(n),C=rand(n);if(B===A||C===A||B===C)continue;
+    const x=rand(k),y=(x+1+rand(k-1))%k,u=rand(k),v=(u+1+rand(k-1))%k,e=find(A,B,C,pc[B][x],pc[B][y],pc[C][u],pc[C][v]);if(e<0)continue;
+    const mid=after(d,e),two=choose(mid,openOf(mid));
+    if(two.e>=0&&gain(d,e)+two.g>0){use(e);use(two.e);break}
+   }
+  }
+  if(where.some((x,i)=>stick[i].type===type&&x!==i))throw Error(`Kẹt ở bước "${names[type][0]}", thử Tua ngược`);
+  push(...(P.small?['Xếp 16 viên góc','2x2x2x2 chỉ có viên góc: mỗi công thức hoán vị đúng 3 viên, không đụng viên khác.']:names[type]),seq);
+ }
+ return steps;
+}
+// ===== Khối Real biến thể =====
+const rx=(v,t)=>rot(v,[1,0,0],t),ry=(v,t)=>rot(v,[0,1,0],t);
+function shaped({K=[[1,0,0],[0,1,0],[0,0,1]],c=1/3,box=CUBE,keep=()=>true,core=false}){
+ const items=[],moves=[],slab=i=>[i?(i===1?-c:c):-9,i<2?(i?c:-c):9];
+ for(const k of K)for(let i=0;i<3;i++){const[lo,hi]=slab(i);moves.push({k,lo,hi,a:TAU/4})}
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let d=0;d<3;d++){
+  const idx=[a,b,d],planes=box.slice();
+  idx.forEach((i,j)=>{const[lo,hi]=slab(i);if(hi<9)planes.push({n:K[j],d:hi,c:null});if(lo>-9)planes.push({n:mul(K[j],-1),d:-lo,c:null})});
+  if(!keep(idx.filter(i=>i===1).length))continue;
+  const faces=planes.map((f,i)=>({pts:section(planes.filter((_,j)=>j!==i),f.n,f.d),c:f.c})).filter(f=>f.pts.length>2&&area(f.pts)>1e-4);
+  if(faces.some(f=>f.c))items.push({faces});
+ }
+ return{items,moves,box,shape:true,free:true,noFace:true,cut:c,len:25};
+}
+const boxOf=(d,cols)=>CUBE.map((f,i)=>({n:f.n,d:d[i],c:cols[i]??cols[0]}));
+const mirror=col=>()=>shaped({box:boxOf([1.15,.62,1,.74,.9,.5],[col])});
+const H=Math.SQRT1_2;
+const REALS={
+ '2x2 Real':()=>({...nxn(2),free:true,layers:2}),
+ '4x4 Real':()=>({...nxn(4),free:true,layers:4}),
+ '5x5 Real':()=>({...nxn(5),free:true,layers:5}),
+ 'Mirror bạc':mirror('#cfd5de'),
+ 'Mirror vàng':mirror('#e0b23c'),
+ 'Fisher Real':()=>shaped({K:[[H,0,H],[0,1,0],[H,0,-H]],c:Math.SQRT2/3}),
+ 'Axis':()=>shaped({K:[[1,0,0],[0,1,0],[0,0,1]].map(v=>rx(ry(v,TAU/8),TAU/12)),box:boxOf([1,1,1,1,1,1],C6)}),
+ 'Ghost':()=>shaped({K:[[1,0,0],[0,1,0],[0,0,1]].map(v=>rx(ry(v,.33),.24)),box:boxOf([1.05,1.05,.75,.75,.9,.9],['#d9dde5'])}),
+ 'Void':()=>shaped({box:CUBE,keep:n=>n<2}),
+};
+// ===== Bộ giải thêm: 2x2, Pyraminx, Skewb, 4x4-7x7, tua ngược =====
+const ctr=it=>mean(it.faces.flatMap(f=>f.pts));
+const vkey=p=>p.map(v=>Math.round(v*100)|0).join();
+function slotModel(Q){
+ const C=Q.items.map(ctr),at=new Map(C.map((c,i)=>[vkey(c),i]));
+ const perm=(m,d)=>C.map((c,i)=>{const x=dot(c,m.k);return x>m.lo&&x<m.hi?at.get(vkey(rot(c,m.k,m.a*d))):i});
+ const read=()=>{const col=[];for(const it of P.items)col[at.get(vkey(ctr(it)))]=it.faces[0].c;return col};
+ return{C,at,perm,read};
+}
+const move=(st,p)=>{const out=st.slice();for(let i=0;i<st.length;i++)out[p[i]]=st[i];return out};
+function optimal(start,goals,gens,max=16){
+ const K=a=>a.join(''),k0=K(start);if(goals.some(g=>K(g)===k0))return[];
+ const inverse=p=>{const q=[];p.forEach((v,i)=>q[v]=i);return q};
+ const sides=[{seen:new Map([[k0,null]]),front:[start],p:gens.map(g=>g.p),d:0},{seen:new Map(goals.map(g=>[K(g),null])),front:goals.slice(),p:gens.map(g=>inverse(g.p)),d:0}];
+ const path=(s,k)=>{const out=[];for(let e;(e=s.seen.get(k));k=e[0])out.push(e[1]);return out};
+ while(sides[0].d+sides[1].d<max){
+  const i=sides[0].front.length<=sides[1].front.length?0:1,s=sides[i],o=sides[1-i],next=[];
+  for(const st of s.front){const from=K(st);for(let g=0;g<gens.length;g++){
+   const n=move(st,s.p[g]),k=K(n);if(s.seen.has(k))continue;s.seen.set(k,[from,g]);next.push(n);
+   if(o.seen.has(k))return[...path(sides[0],k).reverse(),...path(sides[1],k)].map(j=>gens[j]);
+  }}
+  s.front=next;s.d++;if(!next.length)break;
+ }
+ throw Error('Không tìm được lời giải. Thử Tua ngược.');
+}
+function solveSmall(){
+ const Q=LIST[name](),M=slotModel(Q),gens=[],solvedCol=Q.items.map(it=>it.faces[0].c);
+ let st=M.read(),goals=[solvedCol],pre=[];
+ const G=(label,m,d)=>({label,m:P.moves[Q.moves.indexOf(m)],d,p:M.perm(m,d)});
+ const spin=(perms)=>{const seen=new Map([[solvedCol.join(''),solvedCol]]);for(const s of seen.values())for(const p of perms){const n=move(s,p);if(!seen.has(n.join('')))seen.set(n.join(''),n)}return[...seen.values()]};
+ if(name==='2x2'){
+  for(const[t,m,d]of Q.btn)if('RUF'.includes(t))gens.push(G(t,m,d),G(t+"'",m,-d));
+  gens.push(...'RUF'.split('').map(t=>{const[,m,d]=Q.btn.find(b=>b[0]===t),g=G(t,m,d);return{...g,label:t+'2',d:d*2,p:g.p.map(x=>g.p[x])}}));
+  goals=spin([0,1,2].map(a=>{const p=M.perm(Q.moves[a*2],1),q=M.perm(Q.moves[a*2+1],1);return p.map(x=>q[x])}));
+ }else if(name==='Skewb'){
+  for(const[t,m,d]of Q.btn)gens.push(G(t,m,d),G(t+"'",m,-d));
+  goals=spin([0,2,4,6].map(i=>{const p=M.perm(Q.moves[i],1),q=M.perm(Q.moves[i+1],-1);return p.map(x=>q[x])}));
+ }else{
+  for(const[t,m,d]of Q.btn){
+   if(!m.tip){gens.push(G(t,m,d),G(t+"'",m,-d));continue}
+   const big=Q.moves[Q.moves.indexOf(m)-1],moved=(mv,i)=>dot(M.C[i],mv.k)>mv.lo,tips=M.C.map((_,i)=>i).filter(i=>moved(m,i));
+   const faceOf=i=>solvedCol[i];
+   for(const n of[0,1,-1]){
+    const s=n?move(st,M.perm(m,n)):st,axial=j=>moved(big,j)&&!moved(m,j)&&Q.moves.filter(v=>!v.tip&&moved(v,j)).length===1;
+    const ok=tips.every(i=>s.some((c,j)=>axial(j)&&faceOf(j)===faceOf(i)&&c===s[i]));
+    if(ok){if(n){pre.push(G(t+(n*d<0?"'":''),m,n));st=s}break}
+   }
+  }
+ }
+ return[...pre,...optimal(st,goals,gens)];
+}
+function lbl2(){
+ const M=slotModel(LIST['2x2']()),col=M.read(),pos=[...Array(54).keys()];
+ const F=M.C.map(c=>{const p=c.map(v=>Math.abs(v)>.95?Math.sign(v):Math.sign(v)),n=c.map(v=>Math.abs(v)>.95?Math.sign(v):0);return S.FI[p+'|'+n]});
+ // góc DLB làm mốc: suy ra màu từng mặt
+ const cell=c=>c.map(v=>Math.sign(v)).join(),cells={};M.C.forEach((c,i)=>(cells[cell(c)]??=[]).push(i));
+ const opp=c=>C6[C6.indexOf(c)^1],scheme={};
+ for(const i of cells['-1,-1,-1']){const d=C6.indexOf(col[i]),a=M.C[i].findIndex(v=>Math.abs(v)>.95),dir=a*2+1;scheme[dir]=col[i];scheme[dir-1]=opp(col[i])}
+ const dirOf=i=>{const a=M.C[i].findIndex(v=>Math.abs(v)>.95);return a*2+(M.C[i][a]<0?1:0)};
+ for(const key in cells){
+  const cols=cells[key].map(i=>col[i]);
+  const home=Object.values(cells).find(h=>h.every(i=>cols.includes(scheme[dirOf(i)])));
+  for(const i of cells[key])pos[F[home.find(j=>scheme[dirOf(j)]===col[i])]]=F[i];
+ }
+ return S.lbl2(pos);
+}
+// --- NxN: rút gọn bằng giao hoán tử
+function reduction(method){
+ const N=Math.round(Math.sqrt(P.items.length/6)),Q=nxn(N),M=slotModel(Q),n=M.C.length,mid=(N-1)/2;
+ const Qc=[];for(let a=0;a<3;a++)for(let i=0;i<N;i++)for(const d of[1,-1])Qc.push({a,i,d,x:Qc.length,inner:i>0&&i<N-1,p:M.perm(Q.moves[a*N+i],d)});
+ const Qm=Qc.filter(q=>q.i!==mid); // lát giữa chỉ dùng trong công thức 3-chu trình
+ const find=(a,i,d)=>Qc.find(q=>q.a===a&&q.i===i&&q.d===d),inv=q=>Qc[q.x^1];
+ const cell=M.C.map(c=>c.map(v=>Math.max(0,Math.min(N-1,Math.floor((v+1)*N/2+1e-6)))));
+ const axis=M.C.map(c=>c.findIndex(v=>Math.abs(v)>.999)),dirOf=i=>axis[i]*2+(M.C[i][axis[i]]<0?1:0);
+ const type=cell.map((c,s)=>{const o=c.filter((_,j)=>j!==axis[s]),e=o.filter(v=>v===0||v===N-1).length;return e===2?'corner':e===1?(o.includes(mid)?'midge':'wing'):o.every(v=>v===mid)?'fixed':'center'});
+ const orbit=Array(n).fill(-1),orbits=[];
+ for(let s=0;s<n;s++)if(orbit[s]<0&&(type[s]==='center'||type[s]==='wing')){const list=[s];orbit[s]=orbits.length;for(const x of list)for(const q of Qm){const y=q.p[x];if(orbit[y]<0){orbit[y]=orbits.length;list.push(y)}}orbits.push({type:type[s],list})}
+ const cells={};cell.forEach((c,s)=>(cells[c]??=[]).push(s));
+ const partner=s=>cells[cell[s]].find(t=>t!==s);
+ let col=M.read();
+ const scheme=C6.map((c,d)=>N%2?col[type.findIndex((t,s)=>t==='fixed'&&dirOf(s)===d)]:c);
+ const want=s=>scheme[dirOf(s)],steps=[];let out=[];
+ const doMove=q=>{col=move(col,q.p);out.push(q)};
+ const label=q=>{const hi=q.i>mid,depth=hi?N-q.i:q.i+1,f=['RL','UD','FB'][q.a][hi?0:1],cw=q.d===(hi?-1:1);return(depth>1?depth:'')+f+(cw?'':"'")};
+ const flush=(title,why)=>{const clean=[];for(const q of out){if(clean.length&&clean[clean.length-1]===inv(q))clean.pop();else clean.push(q)}steps.push({title,why,alg:clean.map(label),moves:clean.map(q=>({m:P.moves[q.a*N+q.i],d:q.d}))});out=[]};
+ const odd=p=>{const seen=[];let c=0;for(let i=0;i<p.length;i++){let j=i,len=0;while(!seen[j]){seen[j]=1;j=p[j];len++}if(len)c+=len-1}return c%2};
+ const homeCell=(s,group)=>{const cols=cells[cell[s]].map(t=>col[t]);return group.find(g=>cells[g].every(t=>cols.includes(want(t))))};
+ const corners=Object.keys(cells).filter(k=>type[cells[k][0]]==='corner');
+ if(odd(corners.map(k=>corners.indexOf(homeCell(cells[k][0],corners))))){doMove(find(1,N-1,-1));flush('Sửa parity góc','Hoán vị 8 góc đang lẻ, mà ghép cạnh xong thì không đổi lẻ/chẵn được nữa. Xoay U một lần ngay từ đầu.')}
+ // giai đoạn 3x3: góc và cạnh giữa
+ const frame3=()=>{
+ const pos=[...Array(54).keys()];
+ const F=s=>{if(type[s]!=='corner'&&type[s]!=='midge')return;const p=cell[s].map(v=>v===0?-1:v===N-1?1:0),nn=[0,0,0];nn[axis[s]]=Math.sign(M.C[s][axis[s]]);return S.FI[p+'|'+nn]};
+ const groups={corner:corners,midge:Object.keys(cells).filter(k=>type[cells[k][0]]==='midge')};
+ for(const k of[...groups.corner,...groups.midge]){
+  const s0=cells[k][0],home=homeCell(s0,groups[type[s0]]);
+  for(const s of cells[k])pos[F(cells[home].find(t=>want(t)===col[s]))]=F(s);
+ }
+ const alg=S.kociemba(pos);
+ for(const m of alg){const[a,ls,d]=S.DEF[m[0]],i=ls[0]>0?N-1:0,q=find(a,i,m[1]==="'"?-d:d);doMove(q);if(m[1]==='2')doMove(q)}
+ flush(N%2?'Đặt khung 3×3 trước (Kociemba)':'Giải như 3×3 (Kociemba)',N%2?'Khối lẻ có cạnh giữa cố định: đặt góc và cạnh giữa về đúng chỗ trước, rồi ghép cánh và tâm quanh khung đó.':'Tâm và cạnh đã gộp, chỉ xoay mặt ngoài như khối 3×3.');
+ };
+ if(N%2)frame3();
+ // hai quỹ đạo sticker của cùng loại cạnh cánh: chỉ cần giải một
+ const wings=[],taken=new Set();orbits.forEach((o,i)=>{if(o.type==='wing'&&!taken.has(i)){wings.push(o);taken.add(i);taken.add(orbit[partner(o.list[0])])}});
+ const wingId=(o,s)=>o.list.find(h=>want(h)===col[s]&&want(partner(h))===col[partner(s)]);
+ for(const o of wings)if(odd(o.list.map(s=>o.list.indexOf(wingId(o,s))))){
+  const s=o.list[0],a=[0,1,2].find(j=>cell[s][j]>0&&cell[s][j]<N-1);doMove(find(a,cell[s][a],1));
+  flush('Sửa parity cạnh cánh',`Một nhóm cánh đang hoán vị lẻ (trường hợp chỉ có ở khối lớn). Xoay một lát trong trước khi ghép.`);
+ }
+ // tìm công thức 3-chu trình rồi nhân ra mọi vị trí
+ const centers=orbits.filter(o=>o.type==='center');
+ const need=new Set([...centers,...wings]);
+ for(const A of Qc){if(!A.inner)continue;for(const C of Qc){if(!need.size)break;for(const D of Qc){
+  if(C.a===D.a)continue;
+  const seq=[A,C,D,inv(C),inv(A),C,inv(D),inv(C)];
+  const moved=[];for(let s=0;s<n&&moved.length<7;s++){let x=s;for(const q of seq)x=q.p[x];if(x!==s)moved.push([s,x])}
+  if(moved.length!==3&&moved.length!==6)continue;
+  for(const o of need){
+   const mine=moved.filter(([s])=>orbit[s]===orbit[o.list[0]]);
+   if(mine.length!==3||moved.length!==(o.type==='center'?3:6))continue;
+   const to=new Map(mine),a=mine[0][0],cyc=[a,to.get(a),to.get(to.get(a))];
+   o.base={cyc,seq};need.delete(o);
+  }
+ }}}
+ if(need.size)throw Error('Không dựng được công thức cho khối này');
+ for(const o of[...centers,...wings]){
+  const key=c=>{const m=Math.min(...c),i=c.indexOf(m);return(c[i]*n+c[(i+1)%3])*n+c[(i+2)%3]};
+  const list=[{c:o.base.cyc,len:8}],seen=new Set([key(o.base.cyc)]);
+  for(const e of list)for(const q of Qm){const c=e.c.map(s=>q.p[s]),k=key(c);if(!seen.has(k)){seen.add(k);list.push({c,q,up:e,len:e.len+2})}}
+  o.cycles=list;
+ }
+ const run3=e=>{if(!e.q){o0.base.seq.forEach(doMove);return}doMove(inv(e.q));run3(e.up);doMove(e.q)};
+ let o0;
+ // giải một phần: sel chọn vị trí cần xong, lock là các vị trí đã xong
+ const locked=new Set();
+ const solvePart=(o,sel)=>{
+  o0=o;const isW=o.type==='wing',ok=(s,v)=>isW?v===s:v===want(s);
+  const val=isW?Object.fromEntries(o.list.map(s=>[s,wingId(o,s)])):col;
+  const targets=o.list.filter(s=>sel(s));
+  const done=()=>isW?targets.every(h=>wingId(o,h)===h):targets.every(s=>col[s]===want(s));
+  for(let guard=0;!done()&&guard<60;guard++){
+   const v=isW?Object.fromEntries(o.list.map(s=>[s,wingId(o,s)])):col;
+   const good=s=>ok(s,v[s])&&(isW?sel(s):sel(s));
+   let best,bs=0;
+   for(const e of o.cycles){
+    const[a,b,c]=e.c,pairs=[[b,v[a]],[c,v[b]],[a,v[c]]];
+    let g=0,bad=false;
+    for(const[s,x]of pairs){const inSel=isW?sel(x)||sel(s):sel(s);const was=isW?v[s]===s&&sel(s):sel(s)&&v[s]===want(s),is=ok(s,x)&&sel(s);if(locked.has(s)&&ok(s,v[s])&&!ok(s,x))bad=true;g+=(is?1:0)-(was?1:0)}
+    if(bad)continue;
+    const score=g*1000-e.len;if(g>0&&(!best||score>bs)){best=e;bs=score}
+   }
+   if(!best){
+    // đưa mảnh cần thiết ra chỗ trống rồi thử lại
+    const free=o.cycles.filter(e=>e.c.every(s=>!locked.has(s)&&!good(s)));
+    best=free[Math.random()*free.length|0];if(!best)break;
+   }
+   run3(best);
+  }
+  if(!done())throw Error('Bước này bị kẹt, thử Tua ngược');
+  targets.forEach(s=>locked.add(s));
+ };
+ const faceName=['phải (R)','trái (L)','trên (U)','dưới (D)','trước (F)','sau (B)'];
+ const doCenters=(faces,title,why)=>{for(const d of faces)for(const o of centers)solvePart(o,s=>dirOf(s)===d);flush(title,why)};
+ const crossSel=(o,count)=>{const homes=o.list.filter(h=>dirOf(h)===3||dirOf(partner(h))===3);const chosen=new Set(homes.slice(0,count));return s=>chosen.has(s)};
+ // với cạnh cánh, sel xét theo vị trí đích
+ const doCross=(count,title,why)=>{for(const o of wings){const sel=crossSel(o,o.list.filter(h=>dirOf(h)===3||dirOf(partner(h))===3).length*count/4|0);solvePart(o,sel)}flush(title,why)};
+ const doRest=why=>{for(const o of wings)solvePart(o,()=>true);flush(N>3?'Ghép các cạnh còn lại':'Cạnh',why)};
+ const pairs=(faces,why)=>{for(const d of faces)if(centers.length){doCenters([d],`Tâm mặt ${faceName[d]}`,why)}};
+ if(method==='Reduction'){
+  if(centers.length)pairs([3,2,4,0,5,1],'Gom các viên tâm cùng màu về một mặt. Mỗi công thức chỉ đảo đúng 3 viên nên không phá phần đã xong.');
+  doRest('Ghép các cánh cùng màu thành cạnh nguyên. Công thức 3-chu trình không đụng tâm.');
+ }else{
+  pairs(method==='Yau'?[3,2]:[3,2,1,0],method==='Yau'?'Yau mở đầu bằng 2 tâm đối nhau (trắng, vàng).':'Hoya làm 4 tâm trước khi ghép chữ thập.');
+  doCross(method==='Yau'?3:4,method==='Yau'?'3 cạnh chữ thập':'4 cạnh chữ thập','Ghép và đặt luôn cạnh đáy vào chỗ, sau này khỏi phải làm cross.');
+  pairs(method==='Yau'?[4,0,5,1]:[4,5],'Hoàn thành các tâm còn lại mà giữ nguyên chữ thập.');
+  if(method==='Yau')doCross(4,'Cạnh chữ thập thứ 4','Đóng chữ thập khi tâm đã xong.');
+  doRest('Ghép nốt các cạnh, khối giờ giống một khối 3×3.');
+ }
+ if(!(N%2))frame3();
+ return steps.filter(s=>s.moves.length);
+}
+// --- Tua ngược: dùng cho mọi khối
+function logMove(m,d){const L=P.log??=[],last=L[L.length-1];if(last&&last[0]===m&&last[1]===-d)L.pop();else L.push([m,d])}
+function rewind(){
+ const moves=[...(P.log||[])].reverse().map(([m,d])=>({m,d:-d}));
+ if(!moves.length)throw Error('Khối chưa bị xoay gì cả');
+ return[{title:'Tua ngược',why:'Đi lùi đúng những gì đã xoay (kể cả lúc trộn). Đây không phải phương pháp giải, chỉ là cách chắc chắn về đích.',alg:[`${moves.length} bước`],moves}];
+}
+function methods(){
+ const list=P.sq?['Dễ: từng tầng','Vừa: Vandenbergh','Khó: Lin']:is3()?Object.keys(S.METHODS):name==='2x2'?['God (tối ưu)','LBL']:['Pyraminx','Skewb'].includes(name)?['God (tối ưu)']:/^[4-7]x[4-7]$/.test(name)?['Reduction','Yau','Hoya']:P.d4?[P.small?'Theo viên góc':'Theo loại viên: 2→3→4 màu']:[];
+ return[...list,'⏪ Tua ngược'];
+}
+const why2={'God (tối ưu)':'Máy dò hai đầu nên ra số bước ít nhất có thể.'};
+function build2(method){
+ if(method==='⏪ Tua ngược'||!cubeish()||!P.ori)return build3(method);
+ // khối đang bị cầm nghiêng: xoay về hướng chuẩn, tính, rồi trả lại như cũ
+ const fix=homeRot();if(!fix.length)return build3(method);
+ let steps;for(const q of fix)apply(q.m,q.d);
+ try{steps=build3(method)}finally{for(const q of fix.slice().reverse())apply(q.m,-q.d)}
+ return[{title:'Cầm khối lại cho đúng hướng',why:'Xoay cả khối về hướng quen thuộc trước khi giải.',moves:fix,alg:fix.map(cubeName)},...steps];
+}
+function build3(method){
+ if(method==='⏪ Tua ngược')return rewind();
+ if(P.d4)return solve4();
+ if(P.sq)return solveSq1(method);
+ if(is3()){const st=S.plan(P.vpos.slice(),method).map(s=>({...s,moves:s.alg.map(gameMove)}));
+  if(name==='Void'&&st[0])st[0].why+=' Mẹo Void thật (không có tâm): nếu cuối cùng chỉ còn 2 cạnh bị đổi chỗ (parity), xoay một lớp giữa M 90° rồi giải lại.';
+  return st}
+ if(method==='LBL'){return lbl2().map(s=>({...s,alg:s.alg.filter(a=>a[0]!=='M'),moves:s.alg.filter(a=>a[0]!=='M').map(a=>{const g=gameMove(a),[ax,ls]=S.DEF[a[0]];const i=ax*2;return{d:g.d,m:ls.length===3?{k:g.m.k,lo:-9,hi:9,a:g.m.a}:P.moves[i+(Math.max(...ls)>0?1:0)]}})}))}
+ if(method==='God (tối ưu)'){const r=solveSmall();return[{title:'Lời giải tối ưu',why:why2[method],alg:r.map(g=>g.label),moves:r}]}
+ return reduction(method);
+}
+// ===== Mini game xưởng =====
+let mg=null;
+const MINI={'🪛 Vặn ốc':'screw','💧 Tra dầu':'oil','🎨 Dán sticker':'stick'};
+function startMini(kind){
+ ver++;
+ if(kind==='screw'){mg={kind,n:0,step:0,turn:0,last:null,target:2+Math.random()*2,score:0};say('Ốc 1/6: chạm khay để đặt long đền')}
+ if(kind==='oil'){mg={kind,oil:Array(9).fill(0),score:null};say('Quét ngón tay lên từng viên, vừa đủ thôi (vạch xanh)')}
+ if(kind==='stick'){mg={kind,color:0,cells:Array(9).fill(null),face:0,score:0};say('Chọn màu bên dưới rồi kéo sticker vào ô, dán cho ngay')}
+}
+const miniLayout=()=>{const W=VW,H=VH,R=Math.min(W,H)*.3;return{W,H,R,cx:W/2,cy:H*.45,cell:R*.62}};
+const circle=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+const text=(t,x,y,size=14,c='#eef')=>{g.fillStyle=c;g.font=`600 ${size}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y);g.textBaseline='alphabetic'};
+function drawMini(){
+ const L=miniLayout(),{W,H,R,cx,cy,cell}=L;
+ if(!mg)return text('Chọn một trò ở dưới',cx,cy,18);
+ const at=i=>[cx+(i%3-1)*cell,cy+((i/3|0)-1)*cell];
+ if(mg.kind==='screw'){
+  g.fillStyle='#2b2f3a';g.fillRect(cx-R,cy-R,R*2,R*2);circle(cx,cy,R*.62,'#111319');
+  if(mg.step>0)circle(cx,cy,R*.45,'#b8bec9');
+  if(mg.step>1){g.strokeStyle='#7d8595';g.lineWidth=5;for(let r=.2;r<.4;r+=.07){g.beginPath();g.arc(cx,cy,R*r,0,TAU);g.stroke()}}
+  if(mg.step>2){const depth=1-Math.min(.25,mg.turn*.05);circle(cx,cy,R*.3*depth,'#d9dde5');g.save();g.translate(cx,cy);g.rotate(mg.turn*TAU);g.fillStyle='#333';g.fillRect(-R*.2,-R*.04,R*.4,R*.08);g.fillRect(-R*.04,-R*.2,R*.08,R*.4);g.restore()}
+  const next=['⭕ Long đền','🌀 Lò xo','🔩 Ốc'][mg.step];
+  g.fillStyle='#3b5bdb';if(next){g.fillRect(cx-70,cy+R+14,140,40);text(next,cx,cy+R+34,16)}
+  else text(`Xoay ngón tay vòng tròn · ${mg.turn.toFixed(1)} vòng (cần ${mg.target.toFixed(1)})`,cx,cy+R+28);
+  if(mg.step===3){g.fillStyle='#2f9e5b';g.fillRect(cx-70,cy+R+48,140,36);text('✔ Đủ chặt',cx,cy+R+66,15)}
+  text(`Điểm ${mg.score}`,cx,cy-R-16);
+ }else if(mg.kind==='oil'){
+  mg.oil.forEach((v,i)=>{const[x,y]=at(i);circle(x,y,cell*.42,'#3a3f4d');circle(x,y,cell*.42*Math.min(1,v),v>1.15?'#c0392b':'#e8b93c');g.strokeStyle='#7ee787';g.lineWidth=2;g.beginPath();g.arc(x,y,cell*.42*.8,0,TAU);g.stroke()});
+  g.fillStyle='#2f9e5b';g.fillRect(cx-70,cy+R+14,140,40);text(mg.score===null?'Chấm điểm':`${mg.score}/100`,cx,cy+R+34,16);
+ }else{
+  g.fillStyle='#0b0b0d';g.fillRect(cx-cell*1.55,cy-cell*1.55,cell*3.1,cell*3.1);
+  mg.cells.forEach((v,i)=>{const[x,y]=at(i);g.fillStyle='#22252e';g.fillRect(x-cell*.45,y-cell*.45,cell*.9,cell*.9);if(v){g.fillStyle=v.c;g.fillRect(v.x-cell*.43,v.y-cell*.43,cell*.86,cell*.86)}});
+  C6.forEach((c,i)=>{const x=cx+(i-2.5)*44,y=cy+R+34;circle(x,y,i===mg.color?20:15,c)});
+  if(mg.drag){g.globalAlpha=.8;g.fillStyle=C6[mg.color];g.fillRect(mg.drag[0]-cell*.43,mg.drag[1]-cell*.43,cell*.86,cell*.86);g.globalAlpha=1}
+  text(`Mặt ${mg.face+1}/6 · điểm ${mg.score}`,cx,cy-cell*1.55-16);
+ }
+}
+function miniPointer(type,m){
+ if(!mg)return;const{R,cx,cy,cell}=miniLayout(),[x,y]=m,inBtn=(top,h)=>Math.abs(x-cx)<70&&y>top&&y<top+h;ver++;
+ if(mg.kind==='screw'){
+  const a=Math.atan2(y-cy,x-cx);
+  if(type==='down'){
+   if(mg.step<3&&inBtn(cy+R+14,40)){mg.step++;say(mg.step===3?'Vặn: xoay ngón tay theo vòng tròn quanh ốc':'Đặt tiếp món kế');return}
+   if(mg.step===3&&inBtn(cy+R+48,36)){
+    const pts=Math.max(0,Math.round(100-Math.abs(mg.turn-mg.target)*60));mg.score+=pts;mg.n++;
+    if(mg.n===6){say(`Xong 6 ốc! Tổng ${mg.score}/600`);mg.step=0;mg.n=0;mg.turn=0;mg.score=0}else{mg.step=0;mg.turn=0;mg.target=2+Math.random()*2;say(`Ốc trước ${pts}/100. Ốc ${mg.n+1}/6: đặt long đền`)}
+    return;
+   }
+   mg.last=a;
+  }else if(type==='move'&&mg.step===3&&mg.last!==null){let d=a-mg.last;d=Math.atan2(Math.sin(d),Math.cos(d));mg.turn=Math.max(0,mg.turn+d/TAU);mg.last=a}
+  else if(type==='up')mg.last=null;
+ }else if(mg.kind==='oil'){
+  if(type==='down'&&inBtn(cy+R+14,40)){mg.score=Math.round(mg.oil.reduce((s,v)=>s+Math.max(0,1-Math.abs(v-.8)*1.8),0)/9*100);say(`Độ trơn: ${mg.score}/100. Chọn lại trò để chơi nữa`);return}
+  if(type==='down')mg.last=m;else if(type==='move'&&mg.last){const len=Math.hypot(x-mg.last[0],y-mg.last[1]);for(let i=0;i<9;i++){const px=cx+(i%3-1)*cell,py=cy+((i/3|0)-1)*cell;if(Math.hypot(x-px,y-py)<cell*.42)mg.oil[i]=Math.min(1.5,mg.oil[i]+len/130)}mg.last=m}else if(type==='up')mg.last=null;
+ }else{
+  if(type==='down'){const i=C6.findIndex((_,i)=>Math.hypot(x-(cx+(i-2.5)*44),y-(cy+R+34))<22);if(i>=0)mg.color=i;mg.drag=m}
+  else if(type==='move'&&mg.drag)mg.drag=m;
+  else if(type==='up'&&mg.drag){
+   mg.drag=null;const col=Math.round((x-cx)/cell)+1,row=Math.round((y-cy)/cell)+1;
+   if(col<0||col>2||row<0||row>2)return;const i=row*3+col;if(mg.cells[i])return;
+   mg.cells[i]={c:C6[mg.color],x,y};mg.score+=Math.max(0,Math.round(10-Math.hypot(x-cx-(col-1)*cell,y-cy-(row-1)*cell)/cell*30));
+   if(mg.cells.every(Boolean)){mg.face++;if(mg.face===6){say(`Dán xong khối! ${mg.score}/540 điểm`);mg.face=0;mg.score=0}else say('Xong một mặt, dán mặt kế');mg.cells=Array(9).fill(null)}
+  }
+ }
+}
+// Lắp thi: tháo hết rồi lắp lại tính giờ
+function assemblyRace(){
+ for(const i of parts()){i.on=false;i.glue=i.mag=i.type>1;i.screw=i.type===1?3:0}
+ history=[];ang=Array(P?.layers||3).fill(0);tween=null;ver++;elapsed=0;start=performance.now();running=true;P.race=true;tool='Lắp';shopButtonsRefresh();say('⏱ Lắp thi! Tâm → cạnh → góc');
+}
+// ===== Mình giải: máy chỉ bước, người xoay =====
+const modN=m=>P.d4?4:Math.round(TAU/m.a);
+const norm=(d,n)=>((d%n)+n)%n;
+const sig=m=>P.d4?[m.a,m.b,m.i,m.s].join():[...m.k.map(v=>Math.round(v*50)|0),Math.round(m.lo*20)|0,Math.round(m.hi*20)|0].join();
+const keyList=()=>P.btn??(P.real&&P.moves?.length===9?[['R',2,-1],['L',0,1],['U',5,-1],['D',3,1],['F',8,-1],['B',6,1]].map(([t,i,d])=>[t,P.moves[i],d]):[]);
+function signed(d,n){d=norm(d,n);return d>n/2?d-n:d}
+function moveName(q,i){
+ if(P.d4){ // 4D: tên khối con + trục quay, vd "Phải Y'"
+  let{a,b,i:c,s:side}=q.m,d=q.d;if(a>b){[a,b]=[b,a];d=-d}
+  if(c<0)return'Lật '+'xyzw'[a]+'xyzw'[b]+(d<0?"'":'');
+  return CELLS.find(x=>x[1]===c&&x[2]===side)[3]+'xyzw'[[0,1,2,3].find(j=>j!==c&&j!==a&&j!==b)]+(d<0?"'":'');
+ }
+ const n=modN(q.m),v=signed(q.d,n),b=keyList().find(([,m])=>sig(m)===sig(q.m));
+ if(!b)return`bước ${i+1}`;
+ const times=signed(v*b[2],n);return b[0]+(Math.abs(times)>1?Math.abs(times):'')+(times<0?"'":'');
+}
+const labels=st=>st.alg.length===st.moves.length?st.alg:st.moves.map(moveName);
+function guideSkip(){
+ // bỏ qua bước rỗng, tự lật cả khối giúp người chơi
+ for(;;){
+  const st=sol.steps[sol.i];if(!st)return;
+  if(sol.j>=st.moves.length){sol.i++;sol.j=0;continue}
+  const q=st.moves[sol.j];
+  if(!P.d4&&q.m.lo<-8&&q.m.hi>8){apply(q.m,q.d);sol.j++;ver++;continue}
+  return;
+ }
+}
+function guided(m,d){
+ if(!sol?.guide)return;const st=sol.steps[sol.i];if(!st)return;
+ if(isRot(m)&&cubeish()){remap(m,d);showStep();return}
+ const n=modN(m),s=sig(m),v=norm(d,n),top=sol.wrong[sol.wrong.length-1],cur=st.moves[sol.j];
+ if(top){
+  if(s===top.s){top.d=norm(top.d+v,n);if(!top.d)sol.wrong.pop()}else sol.wrong.push({s,m,d:v});
+ }else if(s===sig(cur.m)){
+  sol.acc=norm(sol.acc+v,n);
+  if(sol.acc===norm(cur.d,n)){sol.j++;sol.acc=0}
+  else if(Math.abs(cur.d)<2&&sol.acc){sol.wrong.push({s,m,d:sol.acc});sol.acc=0}
+ }else{
+  if(sol.acc){sol.wrong.push({s:sig(cur.m),m:cur.m,d:sol.acc});sol.acc=0}
+  sol.wrong.push({s,m,d:v});
+ }
+ guideSkip();showStep();
+}
+function tapGuide(q){if(anim)return;ang=Array(P.layers||3).fill(0);tween=null;user(q.m,q.d,'guide')}
+function showGuide(){
+ const box=$('sol');box.textContent='';document.querySelectorAll('#moves button.hint').forEach(b=>b.classList.remove('hint'));
+ const st=sol.steps[sol.i];
+ if(!st){trick('');el('p','🎉 Mày đã tự xoay xong theo công thức!',box);btns(box,[['Đóng',closeSol]]);return}
+ el('b',`${sol.i+1}/${sol.steps.length}. ${st.title}`,box);el('p',st.why,box).className='why';
+ const names=labels(st),top=sol.wrong[sol.wrong.length-1];
+ const cur=st.moves[sol.j],need=top?{m:top.m,d:signed(-top.d,modN(top.m))}:sol.acc?{m:cur.m,d:signed(cur.d-sol.acc,modN(cur.m))}:cur;
+ const strip=el('div','',box);strip.className='strip';
+ let now;
+ names.forEach((t,i)=>{const c=el('button',t,strip);if(i<sol.j)c.className='past';if(i===sol.j){c.className='cur';now=c;c.onclick=()=>tapGuide(need)}});
+ strip.scrollLeft=Math.max(0,now.offsetLeft-strip.offsetLeft-strip.clientWidth/3);
+ const want=moveName(need,sol.j);
+ el('p',top?`❌ Xoay nhầm! Gỡ lại bằng: ${want}`:`👉 Xoay tiếp: ${want} (${sol.j+1}/${st.moves.length})`,box).className=top?'bad':'next';
+ trick(fingerTrick(need,sol.wrong.length?[]:st.moves.slice(sol.j+1),'Nên dùng'));
+ const key=want.replace(/\d(?=')|\d$/,'');
+ document.querySelectorAll('#moves .alg button').forEach(b=>b.classList.toggle('hint',b.textContent===key));
+ btns(box,[['Xoay giúp bước này',()=>tapGuide(need)],[keysOff?'👁 Hiện R U':'🙈 Ẩn R U',()=>{$('keys').click();showStep()}],['Đóng',closeSol]]);
+}
+function markKeys(){[...$('moves').children].forEach(r=>r.classList.toggle('alg',/^([RLUDFBrlubxyz]|\/)'?$/.test(r.firstChild?.textContent||'')))}
+let keysOff=load('wca-keys')==='off';
+function showKeys(){document.body.classList.toggle('nokeys',keysOff);$('keys').textContent=keysOff?'👁 Hiện R U':'🙈 Ẩn R U'}
+// ===== Square-1: giải thật theo từng giai đoạn =====
+const SQ=(()=>{
+ const HALF=[9,10,11,0,1,2],m12=v=>((v%12)+12)%12;
+ // trạng thái: 24 khe (0-11 tầng trên, 12-23 tầng dưới), giá trị là mã viên
+ const turn=(s,a,b)=>{const o=s.slice();for(let i=0;i<12;i++){o[i]=s[(i+a)%12];o[12+i]=s[12+(i-b+12)%12]}return o};
+ const slash=s=>{const o=s.slice();for(const i of HALF){const j=12+(11-i+12)%12;o[i]=s[j];o[j]=s[i]}return o};
+ const canL=(s,o)=>s[o+2]!==s[o+3]&&s[o+8]!==s[o+9];
+ let HOME,info,CUBEKEY,BASE;
+ const shape=s=>{let k=0;for(let o=0;o<24;o+=12)for(let i=0;i<12;i++)if(s[o+i]===s[o+(i+1)%12])k+=2**(o+i);return k};
+ const order=(s,corner)=>{const out=[];for(let o=0;o<24;o+=12)for(let i=0;i<12;i++){const v=s[o+i];if(v!==s[o+(i+11)%12]&&info[v].corner===corner)out.push(v)}return out};
+ const parity=p=>{let c=0;for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)if(p[i]>p[j])c^=1;return c};
+ const par=s=>{let r=0;for(const c of[true,false]){const h=order(HOME,c);r^=parity(order(s,c).map(v=>h.indexOf(v)))}return r};
+ // đọc từ hình 3D
+ const az=c=>Math.atan2(c[2],c[0])/(TAU/12);
+ function read(items){
+  const s=Array(24).fill(-1);
+  items.forEach((it,id)=>{const c=mean(it.faces.flatMap(f=>f.pts));if(Math.abs(c[1])<.34)return;const o=c[1]>0?0:12,corner=it.faces.length===6;
+   if(corner){const a=Math.round(az(c)-.5);s[o+m12(a)]=id;s[o+m12(a+1)]=id}else s[o+m12(Math.round(az(c)))]=id});
+  return s;
+ }
+ function init(){
+  if(HOME)return;const Q=square1();HOME=read(Q.items);
+  info=Q.items.map(it=>{const cols=it.faces.map(f=>f.c).filter(Boolean);return{corner:it.faces.length===6,top:cols.includes('#fff200')}});
+  CUBEKEY=shape(HOME);
+  BASE=Q.items.map(it=>vkey(mean(it.faces.flatMap(f=>f.pts))));
+ }
+ const midFlipped=items=>items.some((it,i)=>{const c=mean(it.faces.flatMap(f=>f.pts));return Math.abs(c[1])<.34&&vkey(c)!==BASE[i]})?1:0;
+ // --- Bước 1: đưa về hình lập phương (BFS theo số lần /), kèm chỉnh parity
+ function cubeshape(start){
+  const goal=(s,p)=>shape(s)===CUBEKEY&&p===0;
+  const p0=par(start);if(goal(start,p0))return[];
+  const lay=new Map(),layer=(s,o,top)=>{const k=o+':'+(shape(s)/2**o&4095);let l=lay.get(k);if(!l){l=[];const seen=new Set();for(let a=0;a<12;a++){const t=top?turn(s,a,0):turn(s,0,a);if(canL(t,o)){const key=shape(t)/2**o&4095;if(!seen.has(key)){seen.add(key);l.push(a)}}}lay.set(k,l)}return l};
+  const seen=new Set([shape(start)*2+p0]);let front=[{s:start,p:p0,path:null}];
+  for(let depth=0;depth<12&&front.length;depth++){
+   const next=[];
+   for(const n of front){
+    for(const a of layer(n.s,0,true))for(const b of layer(n.s,12,false)){
+     const s=slash(turn(n.s,a,b)),sh=shape(s),p=par(s),key=sh*2+p;if(seen.has(key))continue;seen.add(key);
+     const node={s,p,path:{a,b,up:n.path}};
+     // cho phép xoay thêm sau / để khớp hình lập phương
+     if(p===0||p===1)for(let x=0;x<12;x++)for(let y=0;y<12;y++){
+      const t=turn(s,x,y);if(shape(t)!==CUBEKEY)continue;if(par(t))continue;
+      const seq=[];for(let q=node.path;q;q=q.up)seq.unshift([q.a,q.b,1]);seq.push([x,y,0]);return seq;
+     }
+     next.push(node);
+    }
+   }
+   front=next;
+  }
+  throw Error('Không đưa được về hình lập phương');
+ }
+ const play=(s,seq)=>{for(const[a,b,sl]of seq){s=turn(s,a,b);if(sl)s=slash(s)}return s};
+ const revert=seq=>{const out=[];let ca=0,cb=0;for(let i=seq.length-1;i>=0;i--){const[a,b,sl]=seq[i];if(sl){out.push([ca,cb,1]);ca=0;cb=0}ca=(ca+12-a)%12;cb=(cb+12-b)%12}out.push([ca,cb,0]);return out};
+ // --- bộ công thức giữ hình lập phương: hoán vị 3 viên, chỉ góc hoặc chỉ cạnh
+ function slotSrc(r){
+  return r.map((v,i)=>{const slots=[];HOME.forEach((w,j)=>{if(w===v)slots.push(j)});if(slots.length===1)return slots[0];
+   const o=i<12?0:12,first=r[o+(i-o+11)%12]!==v;
+   const[p,q]=slots,po=p<12?0:12,pf=HOME[po+(p-po+11)%12]!==v;return first===pf?p:q});
+ }
+ const use=(s,m)=>m.src.map(i=>s[i]);
+ const join=(a,b)=>{const out=a.slice();for(const t of b){const l=out[out.length-1];if(l&&!l[2]){out.pop();const x=(l[0]+t[0])%12,y=(l[1]+t[1])%12;const p=out[out.length-1];
+     if(t[2]&&!x&&!y&&p?.[2]){out.pop();if(p[0]||p[1])out.push([p[0],p[1],0])}else out.push([x,y,t[2]])}else out.push(t.slice())}return out};
+ const cost=seq=>seq.reduce((n,[a,b,sl])=>n+sl*3+(a?1:0)+(b?1:0),0);
+ let KIT;
+ function kit(){
+  if(KIT)return KIT;
+  const make=seq=>{const r=play(HOME,seq);return{src:slotSrc(r),mid:seq.filter(q=>q[2]).length%2,seq}};
+  // công thức tính sẵn bằng máy: mỗi nhóm là một công thức, "ab" = U a nấc, D b nấc rồi /
+  const dec=t=>t.split(' ').map(w=>make([...w.matchAll(/([0-9ab])([0-9ab])(\.?)/g)].map(([,x,y,d])=>[parseInt(x,12),parseInt(y,12),d?0:1])));
+  const turns=[[3,0,0],[9,0,0],[0,3,0],[0,9,0],[6,0,0],[0,6,0]].map(t=>make([t]));
+  const flip=make([[0,0,1],[6,0,1],[6,0,1],[6,0,0]]);
+  KIT={C:dec('02aa20. 05aa29. 08aa26. 0baa23. 10229a. 132297. 162294. 192291. 021a22900a. 051a229007. 081a229004. 0b1a229001. 020344b264. 0209445264. 021422960a. 021722930a. 050344b261. 0509445261. 0514229607. 0517229307. 080344b26a. 080944526a. 0814229604. 0b0344b267. 0b09445267. 0b14229601. 10392271b0. 08aa28aa20. 320344b234. 3209445234. 321a22909a. 350344b231. 3509445231. 351a229097. 380344b23a. 380944523a. 381a229094. 3b0344b237. 3b09445237. 3b1a229091. 321422969a. 3514229697. 3814229694. 3b14229691. 02031a2290090a. 02091a2290030a. 05031a22900907. 05091a22900307. 08031a22900904. 08091a22900304. 0b031a22900901. 0b091a22900301. 02301a2290900a. 02901a2290300a. 05901a22903007. 08301a22909004. 08901a22903004. 0b301a22909001. 0b901a22903001. 024a03824a0980. 024a30824a9080. 4082034a82090a. 4082304a82900a. a02803a4280904. a02830a4289004. 0203094452630a. 0209094452690a. 05030944526307. 05090944526907. 08030944526304. 08090944526904. 0b030944526301. 0b090944526901. 0236094452300a. 0269094452090a. 0296094452900a. 0290094452960a. 05630944520307. 05690944520907. 05960944529007. 05900944529607. 08300944523604. 08630944520304. 08690944520904. 08960944529004. 08900944529604. 0b360944523001. 0b300944523601. 0b690944520901. 0b960944529001. 0b900944529601. 0203172293090a. 05031722930907. 0b031722930901. 38a40328a409b0. 38a43028a490b0. 4382034a820907. 4382304a829007. 10221a2290aab0. 10521a22907ab0. 40221a2290aa80. 40521a22907a80. 40b21a22901a80. 70521a22907a50. 70b21a22901a50. a0521a22907a20. a0b21a22901a20. 02361a2290960a. 02631a2290690a. 02691a2290630a. 02961a2290360a. 02991a2290330a. 05631a22906907. 05691a22906307. 05961a22903607. 05991a22903307. 08361a22909604. 08631a22906904. 08691a22906304. 08961a22903604. 0b361a22909601. 0b691a22906301. 0b961a22903601. 32031a2290099a. 32091a2290039a. 35031a22900997. 35091a22900397. 38031a22900994. 38091a22900394. 3b091a22900391. 40251a2290a780. 40851a22904780. a0251a2290a720. a0851a22904720. 40581a22907480. a0581a22907420. a0b81a22901420. 402b1a2290a180. 408b1a22904180. 105209445214b0. 40b20944527480. 70520944521450. 70b20944527450. a0520944521420. a0b20944527420. 32301a2290909a. 38301a22909094. 32030344b2639a. 32090344b2699a. 38030344b26394. 38090344b26994. 70521722937a50. 0236172293960a. 0b361722939601. 32360344b2309a. 32300344b2369a. 38360344b23094. 38300344b23694. 10824a03824ab9. 32361a2290969a. 38361a22909694. 0209031a229009030a. 0509031a2290090307. 0809031a2290090304. 0b09031a2290090301. 0290031a229009300a. 0590031a2290093007. 0890031a2290093004. 0b90031a2290093001. 0203091a229003090a. 0503091a2290030907. 0803091a2290030904. 0b03091a2290030901. 1052031a2290097ab0. 4052031a2290097a80. 7052031a2290097a50. a052031a2290097a20. 0236031a229009960a. 0263031a229009690a. 0536031a2290099607. 0836031a2290099604. 0b36031a2290099601. 3209031a229009039a. 3509031a2290090397. 3809031a2290090394. 3b09031a2290090391. 70b2091a2290031a50. a0b2091a2290031a20. 0269091a229003630a. 0569091a2290036307. 0596091a2290033607. 0869091a2290036304. 0b69091a2290036301. 4025031a229009a780. a025031a229009a720. 4085091a2290034780. a085091a2290034720. 4058091a2290037480. a058091a2290037420. 408b031a2290094180. 708b031a2290094150. 02394a03824a09550a. 0241521a22907a8b0a. 0841521a22907a8b04. 4052691a2290637a80. 3809961a2290360394. 3241521a22907a8b9a. 3841521a22907a8b94. 3247b21a22901a859a. 3547b21a22901a8597.'),E:dec('0b11b0. 0211b9. 0511b6. 0811b3. 3b1180. 321189. 351186. 381183. 020311b80a. 020911b20a. 0230118b0a. 050311b807. 050911b207. 0530118b07. 080311b804. 080911b204. 0830118b04. 0b0311b801. 0b0911b201. 0b30118b01. 102b1190b0. 023611850a. 023911820a. 0536118507. 0539118207. 0836118504. 0b36118501. 100355a156. 1009554156. 10251196b0. 160355a150. 1609554150. 0511b511b0. 130355a153. 1309554153. 132b1190b9. 162b1190b6. 190355a159. 1909554159. 192b1190b3. 0211b511b3. 13251196b9. 16251196b6. 19251196b3. 02030311b8090a. 02090311b8030a. 05030311b80907. 05090311b80307. 08030311b80904. 08090311b80304. 0b030311b80901. 0b090311b80301. 05300311b89007. 05900311b83007. 08300311b89004. 08900311b83004. 0b300311b89001. 0b900311b83001. 02030911b2090a. 02090911b2030a. 05030911b20907. 05090911b20307. 08030911b20904. 08090911b20304. 0b030911b20901. 0b090911b20301. 05300911b29007. 05900911b23007. 08300911b29004. 08900911b23004. 0b300911b29001. 0b900911b23001. 051703b51709b0. 051730b51790b0. 10b50317b50907. 10b53017b59007. 705b03715b0901. 705b30715b9001. 0203391182090a. 05033911820907. 08033911820904. 13b50317b50904. 13b53017b59004. 19b50317b5090a. 19b53017b5900a. 10520311b87ab0. 10b20311b81ab0. 70520311b87a50. 70b20311b81a50. a0520311b87a20. a0b20311b81a20. 02330311b8990a. 02360311b8960a. 02630311b8690a. 02690311b8630a. 02960311b8360a. 02990311b8330a. 05630311b86907. 05960311b83607. 05990311b83307. 08360311b89604. 08630311b86904. 08690311b86304. 08960311b83604. 0b360311b89601. 0b690311b86301. 10550311b877b0. 10520911b27ab0. 10b20911b21ab0. 70520911b27a50. 70b20911b21a50. a0520911b27a20. a0b20911b21a20. 02360911b2960a. 02630911b2690a. 02690911b2630a. 02960911b2360a. 05360911b29607. 05630911b26907. 05690911b26307. 05960911b23607. 08360911b29604. 08630911b26904. 08690911b26304. 08960911b23604. 0b360911b29601. 0b630911b26901. 0b690911b26301. 0b960911b23601. 10250911b2a7b0. 102b0911b2a1b0. 10580911b274b0. 10850911b247b0. 108b0911b241b0. 10b80911b214b0. 35030911b20997. 35090911b20397. 3b030911b20991. 3b090911b20391. 70850911b24750. 70b80911b21450. a0523911827a20. 05363911829607. 08363911829604. 10b51703b517b9. 13520911b27ab9. 13b20911b21ab9. 16520911b27ab6. 16b20911b21ab6. 19520911b27ab3. 19b20911b21ab3. 13850911b247b9. 16850911b247b6. 19850911b247b3. 13580911b274b9. 13b80911b214b9. 16b80911b214b6. 19580911b274b3. 19b80911b214b3. 138b0911b241b9. 198b0911b241b3. 0209030311b809030a. 0509030311b8090307. 0809030311b8090304. 0b09030311b8090301. 0590030311b8093007. 0890030311b8093004. 0b90030311b8093001. 0203090311b803090a. 0503090311b8030907. 0b03090311b8030901. 0209030911b209030a. 0509030911b2090307. 0809030911b2090304. 0b09030911b2090301. 40b2030311b8091a80. 70b2030311b8091a50. a0b2030311b8091a20. 0236030311b809960a. 0263030311b809690a. 0563030311b8096907. 0863030311b8096904. 1058030311b80974b0. 1085030311b80947b0. 3509030311b8090397. 3809030311b8090394. 3b09030311b8090391. 0269090311b803630a. 0296090311b803360a. 0569090311b8036307. 0869090311b8036304. 108b090311b80341b0. 10b8090311b80314b0. 7085030311b8094750. 7058030311b8097450. 0263030911b209690a. 0563030911b2096907. 102b030911b209a1b0. 1085030911b20947b0. 3509030911b2090397. 3809030911b2090394. 3b09030911b2090391. 0296090911b203360a. 0596090911b2033607. 10b8090911b20314b0. 7085030911b2094750. 02391703b51709880a. 1385030311b80947b9. 1685030311b80947b6. 1385030911b20947b9.'),T:turns,flip};
+  return KIT;
+ }
+ // --- BFS theo công thức: key chỉ gồm những gì giai đoạn này quan tâm
+ function stage(state,macros,key,goal){
+  if(goal(state))return[];
+  const seen=new Set([key(state)]);let front=[{s:state,path:null}];
+  for(let d=0;d<8&&front.length;d++){
+   const next=[];
+   for(const n of front)for(const m of macros){
+    const s=use(n.s,m),k=key(s);if(seen.has(k))continue;seen.add(k);
+    const node={s,path:{m,up:n.path}};
+    if(goal(s)){const out=[];for(let q=node.path;q;q=q.up)out.unshift(q.m);return out}
+    next.push(node);
+   }
+   front=next;
+  }
+  return null;
+ }
+ return{init,read,midFlipped,cubeshape,kit,stage,use,play,turn,slash,canL,shape,par,join,CUBE:()=>CUBEKEY,HOME:()=>HOME,info:()=>info};
+})();
+function solveSq1(method){
+ SQ.init();
+ const H=SQ.HOME(),info=SQ.info(),[U,D,S1]=P.moves,steps=[];
+ let st=SQ.read(P.items),mid=SQ.midFlipped(P.items);
+ const signed12=v=>{v=((v%12)+12)%12;return v>6?v-12:v};
+ // seq: [a,b,slash] với a = số nấc U (turn), b = số nấc D
+ const emit=(title,why,seq)=>{
+  const merged=[];let a=0,b=0;
+  for(const[x,y,sl]of seq){a+=x;b+=y;if(sl){const last=merged[merged.length-1];if(!(a%12)&&!(b%12)&&last?.[2]){const prev=merged.pop();a=prev[0];b=prev[1]}else{merged.push([a,b,1]);a=0;b=0}}}
+  if(a%12||b%12)merged.push([a,b,0]);
+  const moves=[];
+  for(const[x,y,sl]of merged){if(signed12(x))moves.push({m:U,d:signed12(x)});if(signed12(y))moves.push({m:D,d:signed12(y)});if(sl)moves.push({m:S1,d:1})}
+  st=SQ.play(st,merged);mid^=merged.filter(q=>q[2]).length%2;
+  steps.push({title,why,moves,alg:moves.map(q=>moveName(q,0))});
+ };
+ emit('Đưa về hình lập phương','Square-1 đổi hình khi xoay, nên việc đầu tiên là gom lại thành khối vuông. Máy tìm đường ít lần / nhất và chọn luôn hướng không bị parity.',SQ.cubeshape(st));
+ const K=SQ.kit();
+ const all=[...new Set(H)],corners=all.filter(v=>info[v].corner),edges=all.filter(v=>!info[v].corner);
+ const where=(s,v)=>s.indexOf(v)+','+s.lastIndexOf(v);
+ const kind=(corner,s)=>s.map(v=>info[v].corner===corner?(info[v].top?'T':'B'):'.').join('');
+ const oriented=(corner,s)=>s.every((v,i)=>info[v].corner!==corner||info[v].top===(i<12));
+ const solvedSet=(s,list)=>list.every(v=>where(s,v)===where(H,v));
+ // hoán vị góc lẻ thì xoay U một phần tư để góc và cạnh cùng chẵn
+ const odd=list=>{const h=[...new Set(H)].filter(v=>list.includes(v)),p=[...new Set([...st.slice(1,12),st[0],...st.slice(13),st[12]])].filter(v=>list.includes(v));
+  const at=p.map(v=>h.indexOf(v));let c=0;const hh=[...new Set([...H.slice(1,12),H[0],...H.slice(13),H[12]])].filter(v=>list.includes(v));
+  const q=p.map(v=>hh.indexOf(v));for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++)if(q[i]>q[j])c^=1;return c};
+ const run=(title,why,macros,key,goal,pre=[])=>{
+  for(const m of pre)st=SQ.use(st,m);
+  const r=SQ.stage(st,macros,key,goal);
+  for(const m of pre.slice().reverse()){const back=Array(24);m.src.forEach((j,i)=>back[j]=st[i]);st=back}
+  if(!r)throw Error(`Kẹt ở bước "${title}", thử Tua ngược`);
+  const seq=[...pre,...r].reduce((a,m)=>SQ.join(a,m.seq),[]);
+  emit(title,why,seq);
+ };
+ const fix=odd(corners)?[K.T[0]]:[];
+ const keepO=s=>kind(true,s)+kind(false,s);
+ const posC=(list)=>s=>kind(true,s)+list.map(v=>where(s,v)).join(';');
+ const CO=()=>run('Lật góc (CO)','Đưa đủ 4 góc vàng lên tầng trên, chưa cần đúng thứ tự.',K.C,s=>kind(true,s),s=>oriented(true,s),fix);
+ const EO=why=>run('Lật cạnh (EO)',why,K.E,s=>kind(false,s),s=>oriented(false,s));
+ const CPall=()=>run('Hoán vị góc (CP)','Đổi chỗ góc cho đúng, các viên vàng, trắng vẫn ở đúng tầng.',K.C,posC(corners),s=>solvedSet(s,corners));
+ const EP=why=>{
+  run('Hoán vị cạnh (EP)',why,K.E,s=>edges.map(v=>where(s,v)).join(';'),s=>solvedSet(s,edges));
+  if(mid)emit('Lật tầng giữa','Tầng giữa đang lệch. Công thức này chỉ lật tầng giữa, hai tầng kia giữ nguyên.',K.flip.seq);
+ };
+ if(method==='Dễ: từng tầng'){
+  CO();
+  const bc=corners.filter(v=>!info[v].top);
+  run('Góc tầng dưới','Xếp đúng 4 góc trắng trước, mỗi lần một việc cho dễ theo dõi.',K.C,posC(bc),s=>oriented(true,s)&&solvedSet(s,bc));
+  run('Góc tầng trên','Giữ góc dưới, xếp nốt góc vàng.',K.C,posC(corners),s=>solvedSet(s,corners));
+  EO('Góc đã xong. Đưa 4 cạnh vàng lên trên, không đụng góc.');
+  EP('Cuối cùng đổi chỗ 8 cạnh cho đúng, góc đứng yên.');
+ }else if(method==='Vừa: Vandenbergh'){
+  CO();EO('Đưa 4 cạnh vàng lên trên, góc vẫn đúng tầng.');CPall();EP('Bước cuối của Vandenbergh: đổi chỗ cạnh, giữ nguyên góc.');
+ }else{
+  run('Lật cả góc lẫn cạnh (CO + EO)','Gộp hai bước lật làm một: ít bước hơn nhưng khó nhận dạng hơn.',[...K.C,...K.E],keepO,s=>oriented(true,s)&&oriented(false,s),fix);
+  CPall();
+  EP('Một mạch cho cả 8 cạnh.');
+ }
+ return steps.filter(s=>s.moves.length);
+}
+const rnd=n=>Math.random()*n|0;
+$('mix').onclick=()=>{
+ if(P.diy&&!whole())return say('Lắp đủ 26 viên rồi mới trộn được');
+ if(P.diy){history=[];count=0;elapsed=0;running=false;ang=Array(P?.layers||3).fill(0);tween=null;ver++}else setup(name);
+ if(P.clock){for(let i=0;i<40;i++)wheel(rnd(4),rnd(11)-5,[rnd(2),rnd(2),rnd(2),rnd(2)])}
+ else if(P.d4){for(let i=0;i<60;i++){const c=rnd(4),ax=[0,1,2,3].filter(j=>j!==c),skip=rnd(3),[a,b]=ax.filter((_,j)=>j!==skip);apply({a,b,i:c,s:rnd(2)*2-1},rnd(2)*2-1)}}
+ else if(P.sq){
+  let n=0,tries=0;const[U,D,S]=P.moves;
+  while(n<12&&tries++<3000){apply(U,rnd(12));apply(D,rnd(12));if(!blocked(S)){apply(S,1);n++}}
+ }else{
+  let prev;const pool=P.moves.filter(m=>!m.tip);
+  for(let i=0;i<P.len;i++){let m;do m=pool[rnd(pool.length)];while(prev&&Math.abs(dot(m.k,prev.k))>.99);prev=m;apply(m,Math.random()<.5?1:-1)}
+  for(const m of P.moves.filter(m=>m.tip))apply(m,rnd(3));
+ }
+ armed=true;say('Giải đi! Đồng hồ chạy từ bước đầu tiên');status();
+};
+$('auto').onclick=openSol;$('human').onclick=()=>openSol('human');$('f2l').onclick=()=>openF2L();
+$('self').onclick=()=>openSol(true);
+$('keys').onclick=()=>{keysOff=!keysOff;save('wca-keys',keysOff?'off':'on');showKeys()};
+$('undo').onclick=()=>{
+ if(sol&&!sol.guide)closeSol();
+ if(P.diy&&!whole())return;
+ tween=null;
+ if(P.free&&!anim&&ang.some(a=>a)){ang=Array(P?.layers||3).fill(0);return}
+ if(anim||!history.length)return;const h=history[history.length-1];
+ if(P.clock){history.pop();wheel(h.w,-h.d,h.p);count++}
+ else if(user(h.m,-h.d,'undo')){history.pop();if(h.flip)anim.kind='unflip'}
+};
+$('reset').onclick=()=>{if(P.diy)shop=null;setup(name)};
+Object.assign(LIST,REALS,{'Mini game':()=>({mini:true,items:[],moves:[]})});
+for(const n in LIST){const b=document.createElement('button');b.textContent=n;b.onclick=()=>setup(n);$('tabs').append(b)}
+const boot=d=>{const n=d?.name||load('wca-last');setup(LIST[n]?n:'3x3');requestAnimationFrame(draw)};
+window.claude?.hot?.snapshot?.(()=>({name}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
