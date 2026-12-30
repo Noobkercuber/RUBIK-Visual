@@ -120,6 +120,26 @@ export default async (req) => {
     if (JSON.stringify(data) !== JSON.stringify(user.data)) await accs.setJSON(id(d.name), { ...user, data });
     return out({ data });
   }
+  if (d.act === "find") {
+    const q = db("queue"), mine = id(d.name), now = Date.now();
+    if (d.cancel) { await q.delete(mine); return out({ ok: true }); }
+    if (!str(d.code, 6) || !/^[A-Z0-9]{6}$/.test(d.code) || !["game", "timer"].includes(d.mode)) return out({ error: "data" }, 400);
+    const me = await q.get(mine, { type: "json" });
+    const since = me && now - me.seen < 12000 && me.mode === d.mode ? me.since : now;
+    const { blobs } = await q.list();
+    let best = null;
+    for (const b of blobs.slice(0, 200)) {
+      if (b.key === mine) continue;
+      const o = await q.get(b.key, { type: "json" });
+      if (!o || now - o.seen > 12000) { await q.delete(b.key); continue; }
+      // chỉ người đến sau mới vào phòng người đến trước, để hai bên không vào chéo nhau
+      const earlier = o.since < since || (o.since === since && b.key < mine);
+      if (o.mode === d.mode && earlier && (!best || o.since < best.since)) best = { ...o, key: b.key };
+    }
+    if (best) { await q.delete(best.key); await q.delete(mine); return out({ join: best.code }); }
+    await q.setJSON(mine, { code: d.code, mode: d.mode, since, seen: now });
+    return out({ wait: true });
+  }
   if (d.act === "delete") {
     if (low === ADMIN || !str(d.pass, 64)) return out({ error: "data" }, 400);
     if (!same(hashPw(d.pass, user.salt), user.hash)) { await slow(); return out({ error: "auth" }, 401); }
