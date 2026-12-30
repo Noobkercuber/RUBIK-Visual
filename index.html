@@ -77,12 +77,16 @@ button.more{width:100%;padding:7px;font-size:12px;margin:-2px 0 8px;opacity:.85}
 #vsbar .row{display:flex;gap:6px;margin:0;padding:0}#vsbar button{flex:1;padding:6px 4px;font-size:13px}#vsbar button[hidden]{display:none}
 body.vs #tabs,body.vs .row.act button:not(#keys),body.vs #tmx,body.vs #tmnew,body.vs #tmdel,body.vs #tmclear{display:none}
 #login{position:fixed;inset:0;z-index:60;background:#14161c;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px;overflow-y:auto;text-align:center}
-#login[hidden],#adview[hidden],#tabs button[hidden]{display:none}
+#login[hidden],.panel[hidden],#acdelbox[hidden],#adfind[hidden],#tabs button[hidden]{display:none}
 #login input{padding:14px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef;font:16px system-ui;user-select:text;-webkit-user-select:text}
 #login button{padding:14px}#login #lgin{background:#3b5bdb}#login p{margin:0;color:#ffd43b;min-height:20px}#login p.small{color:#99a;font-size:13px}
-#adview{position:fixed;inset:0;z-index:45;background:#14161c;overflow-y:auto;padding:10px 12px;text-align:center}
-#adview .tmtop{display:flex;justify-content:space-between;align-items:center}#adview button{width:auto;flex:none;padding:10px 16px}
-.match{background:#20232c;border-radius:10px;padding:8px;margin:8px 0;line-height:1.6;white-space:pre-wrap}.match small{color:#99a}
+.panel{position:fixed;inset:0;z-index:45;background:#14161c;overflow-y:auto;padding:10px 12px;text-align:center}#rpview{z-index:50}
+.panel .tmtop{display:flex;justify-content:space-between;align-items:center}.panel button{padding:10px 14px;margin:4px 2px}.panel button.on{background:#3b5bdb}
+.panel input,.panel select,.panel textarea{box-sizing:border-box;padding:10px;margin:4px 2px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef;font:16px system-ui;user-select:text;-webkit-user-select:text}
+#accview button:not(.close),#accview input,#rpview button:not(.close),#rpview input,#rpview select,#rpview textarea,#adfind{width:100%}
+#acdelbox{margin-top:28px;border-top:1px solid #333}#acdel{background:#a61e2d}
+.match{background:#20232c;border-radius:10px;padding:8px;margin:8px 0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.match small{color:#99a}.match input{width:72px;background:#14161c}.match select{background:#14161c}
+#vsbar #vsrp{flex:0 0 40px}
 #tmmacrow{display:flex;gap:6px;margin-bottom:6px}#tmmac{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #555;background:#20232c;color:#eef}#tmview #tmmacrow button{width:auto}
 #btbtn{position:absolute;bottom:4px;left:8px;width:auto;flex:none;padding:6px 10px;font-size:12px;z-index:2}
 </style>
@@ -190,7 +194,10 @@ function square1(){
 const LIST={'2x2':()=>nxn(2),'3x3':()=>nxn(3),'4x4':()=>nxn(4),'5x5':()=>nxn(5),'6x6':()=>nxn(6),'7x7':()=>nxn(7),'Pyraminx':pyraminx,'Megaminx':megaminx,'Skewb':skewb,'Square-1':square1,'Clock':()=>({clock:true}),'Clock Real':()=>({clock:true,real2:true,soft:true}),'4D':()=>cube4(),'2x2x2x2':()=>cube4(true),'Fisher':fisher,'3x3 Real':()=>({...nxn(3),free:true,len:25}),'Tự lắp':()=>shop??=build()};
 let name='3x3',P,yaw=-.6,pitch=.5,queue=[],anim=null,history=[],count=0,armed=false,running=false,start=0,elapsed=0,polys=[],best=0,drag=null;
 let rots=0,front,back,pins,ang=[0,0,0],axisOn=0;
-const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const SYNC=/^wca-(best-|bt-|bare$|flat$|mode$|sub$|keys$|insp$)/;
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{const old=localStorage.getItem(k);localStorage.setItem(k,v);
+ // ghi giờ sửa để đồng bộ: máy nào sửa sau thì thắng
+ if(SYNC.test(k)&&old!==String(v)){let m={};try{m=JSON.parse(localStorage.getItem('wca-mt'))||{}}catch(e){}m[k]=Date.now();localStorage.setItem('wca-mt',JSON.stringify(m))}}catch(e){}};
 const say=t=>$('msg').textContent=t;
 function setup(n){
  closeSol();name=n;folded=false;fold=0;P=LIST[n]();P.real=P.free&&!P.diy;if(is3())P.vpos=[...Array(54).keys()];$('auto').hidden=!!(P.mini);$('self').hidden=!!(P.mini||P.clock);$('human').hidden=!!(P.mini||P.clock||P.diy);$('f2l').hidden=!is3();$('keys').hidden=!!P.clock;$('human').style.gridColumn=is3()?'span 2':'1/-1';ver++;ang=Array(P?.layers||3).fill(0);axisOn=0;tween=null;flying=[];queue=[];anim=null;history=[];count=0;armed=running=false;elapsed=0;drag=null;polys=[];
@@ -1133,98 +1140,249 @@ $('vsshare').onclick=async()=>{
 $('vsquit').onclick=vsLeave;
 addEventListener('visibilitychange',()=>{const p=vs.peer;if(!document.hidden&&p&&!p.destroyed&&p.disconnected)p.reconnect()});
 {const room=new URLSearchParams(location.search).get('room');if(room&&/^[A-Za-z0-9]{6}$/.test(room)){$('vscode').value=room.toUpperCase();vsView.hidden=false;vsNote('Bấm "Vào phòng" để đấu.')}}
-// ===== Tài khoản (lưu trên máy) + trang admin =====
+// ===== Tài khoản trên mây + report + trang admin =====
 const ADMIN='Noobker',API='/api/tran';
-const acc={name:'',admin:false,pass:''};
-const accList=()=>{try{const o=JSON.parse(load('wca-accs'));return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const acc={name:'',admin:false,pass:'',token:'',sent:'',at:0,busy:false};
+const jget=(k,d)=>{try{return JSON.parse(load(k))||d}catch(e){return d}};
+const put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const accList=()=>jget('wca-accs',{});
 const accKey=n=>'u:'+n.toLowerCase();
 async function accHash(salt,pw){
  const s=salt+'|'+pw;
  if(crypto.subtle)return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
  let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return'f'+(h>>>0).toString(16);
 }
-async function apiCall(o){
- const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
- let d=null;try{d=await r.json()}catch(e){}
- return{status:r.status,d};
+async function accKeep(name,pw,cloud){
+ const all=accList(),salt=Math.random().toString(36).slice(2);
+ all[accKey(name)]={name,salt,hash:await accHash(salt,pw),cloud};put('wca-accs',JSON.stringify(all));
 }
+function accForget(name){
+ const all=accList();delete all[accKey(name)];put('wca-accs',JSON.stringify(all));
+ put('wca-bak-'+name.toLowerCase(),null);
+ if(load('wca-owner')===name.toLowerCase()){dataClear();put('wca-owner',null)}
+}
+// null = không gọi được máy chủ (mất mạng, mở file, trong app Claude)
+async function apiCall(o){
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+  const d=await r.json();return d&&typeof d==='object'?{status:r.status,d}:null;
+ }catch(e){return null}
+}
+// ---- dữ liệu đi theo tài khoản ----
+const dataKeys=()=>{try{return Object.keys(localStorage).filter(k=>SYNC.test(k))}catch(e){return[]}};
+function dataSnap(){const mt=jget('wca-mt',{}),o={};for(const k of dataKeys().sort())o[k]=[load(k),mt[k]||1];return o}
+function dataClear(){for(const k of dataKeys())put(k,null);put('wca-mt',null)}
+function dataTake(data){
+ const mt=jget('wca-mt',{});let changed=false;
+ for(const[k,x]of Object.entries(data||{})){
+  if(!SYNC.test(k)||!Array.isArray(x))continue;
+  let[v,t]=x;const old=load(k),ot=mt[k]||1;
+  if(old!==null&&(t<ot||old===v))continue;
+  if(old!==null&&t===ot){ // hai máy đều có dữ liệu cũ chưa ghi giờ: gộp lại
+   if(k.startsWith('wca-best-'))v=String(Math.min(+old||+v,+v||+old));
+   else if(k.startsWith('wca-bt-'))try{v=JSON.stringify([...JSON.parse(v),...JSON.parse(old)].slice(-100))}catch(e){}
+   t=Date.now();
+  }
+  put(k,v);mt[k]=t;changed=true;
+ }
+ put('wca-mt',JSON.stringify(mt));return changed;
+}
+// mỗi người trên cùng một máy có kho riêng
+function dataOwner(name){
+ const who=name.toLowerCase(),owner=load('wca-owner');
+ if(owner===who)return;
+ if(owner){put('wca-bak-'+owner,JSON.stringify(dataSnap()));dataClear()}
+ const bak=jget('wca-bak-'+who,null);if(bak){dataTake(bak);put('wca-bak-'+who,null)}
+ put('wca-owner',who);
+}
+function dataRefresh(){
+ bare=load('wca-bare')==='1';flat=load('wca-flat')==='1';keysOff=load('wca-keys')==='off';
+ mode=MODES[load('wca-mode')]?load('wca-mode'):'Thường';subTime=Math.min(60,+load('wca-sub')||20);
+ tm.useInsp=load('wca-insp')!=='0';best=+load('wca-best-'+name)||0;tmStats();showKeys();ver++;
+}
+const banText=until=>until?'Bạn bị cấm đến '+new Date(until).toLocaleString('vi-VN'):'Tài khoản này bị cấm vĩnh viễn';
+// ---- màn đăng nhập ----
 const login=document.createElement('form');login.id='login';
 login.innerHTML=`<h2>🧊 Rubik WCA</h2>
 <input id="lgname" maxlength="16" placeholder="Tên" autocomplete="username" aria-label="Tên">
 <input id="lgpass" type="password" maxlength="64" placeholder="Mật khẩu" autocomplete="current-password" aria-label="Mật khẩu">
 <button id="lgin" type="submit">Đăng nhập</button><button id="lgup" type="button">Đăng ký</button>
 <p id="lgmsg" role="alert"></p>
-<p class="small">Tài khoản chỉ lưu trên máy này. Khi đấu 1v1, tên và thời gian của bạn được gửi cho admin.</p>`;
+<p class="small">Tài khoản và thành tích được lưu trên máy chủ của game. Khi đấu 1v1, tên và thời gian của bạn được gửi cho admin.</p>`;
 document.body.append(login);
 const lgNote=t=>$('lgmsg').textContent=t;
-function accEnter(name,admin,pass){
- acc.name=name;acc.admin=admin;acc.pass=pass||'';save('wca-user',name);
+function accEnter(who,admin,pass,token,data){
+ acc.name=who;acc.admin=admin;acc.pass=admin?pass:'';acc.token=token||'';acc.sent='';acc.at=0;
+ put('wca-user',who);put('wca-ban-'+who.toLowerCase(),null);
+ dataOwner(who);dataTake(data);dataRefresh();setup(name);
  login.hidden=true;$('lgpass').value='';lgNote('');
- $('usertab').textContent=(admin?'👑 ':'👤 ')+name;$('adtab').hidden=!admin;
- if(admin)adOpen();
+ $('usertab').textContent=(admin?'👑 ':'👤 ')+who;$('adtab').hidden=!admin;
+ accStat(token?'☁️ Đang đồng bộ':'⚠️ Chưa nối được máy chủ: chỉ lưu trên máy này');
+ accSync();if(admin)adOpen();
 }
 async function accSubmit(isNew){
- const name=$('lgname').value.trim().replace(/\s+/g,' '),pw=$('lgpass').value;
- if(!/^[\p{L}\p{M}\p{N} _.-]{2,16}$/u.test(name))return lgNote('Tên dài 2–16 ký tự, chỉ gồm chữ, số, dấu cách.');
+ if(acc.busy)return;
+ const who=$('lgname').value.trim().replace(/\s+/g,' '),pw=$('lgpass').value,low=who.toLowerCase(),isAdmin=low===ADMIN.toLowerCase();
+ if(!/^[\p{L}\p{M}\p{N} _.-]{2,16}$/u.test(who))return lgNote('Tên dài 2–16 ký tự, chỉ gồm chữ, số, dấu cách.');
  if(pw.length<4)return lgNote('Mật khẩu ít nhất 4 ký tự.');
- if(name.toLowerCase()===ADMIN.toLowerCase()){
-  if(isNew)return lgNote('Tên này dành cho admin.');
-  lgNote('Đang kiểm tra…');
-  try{
-   const{status,d}=await apiCall({act:'list',pass:pw});
-   if(status===200&&d?.rows)return accEnter(ADMIN,true,pw);
-   if(status===401)return lgNote('Sai mật khẩu admin.');
-   if(d?.error==='nopass')return lgNote('Chưa đặt biến ADMIN_PASS trên Netlify (đặt xong phải deploy lại).');
-   return lgNote('Máy chủ admin chưa chạy (lỗi '+status+'). Kiểm tra file tran.mjs và package.json trên GitHub.');
-  }catch(e){return lgNote('Đăng nhập admin chỉ chạy trên web Netlify và cần mạng.')}
+ if(isAdmin&&isNew)return lgNote('Tên này dành cho admin.');
+ acc.busy=true;lgNote('Đang kiểm tra…');
+ try{await accTry(who,pw,isNew,isAdmin)}finally{acc.busy=false}
+}
+async function accTry(who,pw,isNew,isAdmin){
+ const u=accList()[accKey(who)],local=!!u&&await accHash(u.salt,pw)===u.hash;
+ let r=await apiCall({act:isNew?'reg':'login',name:who,pass:pw});
+ // tài khoản cũ chỉ nằm trên máy: đưa lên mây
+ if(r?.d.error==='noacc'&&local&&!u.cloud)r=await apiCall({act:'reg',name:who,pass:pw});
+ if(r&&r.status<500){
+  const d=r.d;
+  if(d.token){if(!isAdmin)await accKeep(d.name,pw,true);return accEnter(d.name,!!d.admin,pw,d.token,d.data)}
+  if(d.error==='ban'){put('wca-ban-'+who.toLowerCase(),String(d.until));return lgNote(banText(d.until))}
+  if(d.error==='exists')return lgNote('Tên này đã có người dùng.');
+  if(d.error==='auth')return lgNote(isAdmin?'Sai mật khẩu admin.':'Sai mật khẩu.');
+  if(d.error==='noacc'){
+   if(u?.cloud){accForget(who);return lgNote('Tài khoản này đã bị xóa.')}
+   return lgNote('Chưa có tài khoản này, bấm Đăng ký.');
+  }
+  return lgNote('Không đăng nhập được (lỗi '+r.status+').');
  }
- const all=accList(),k=accKey(name),u=all[k];
- if(isNew){
-  if(u)return lgNote('Tên này đã có trên máy, bấm Đăng nhập.');
-  const salt=Math.random().toString(36).slice(2);
-  all[k]={name,salt,hash:await accHash(salt,pw)};save('wca-accs',JSON.stringify(all));
-  return accEnter(name,false);
- }
- if(!u)return lgNote('Chưa có tài khoản này trên máy, bấm Đăng ký.');
- if(await accHash(u.salt,pw)!==u.hash)return lgNote('Sai mật khẩu.');
+ if(r?.d.error==='nopass')return lgNote('Chưa đặt biến ADMIN_PASS trên Netlify (đặt xong phải deploy lại).');
+ if(isAdmin)return lgNote('Đăng nhập admin cần mạng và phải mở trên web Netlify.');
+ // mất máy chủ: vẫn chơi được bằng tài khoản lưu trên máy
+ const ban=load('wca-ban-'+who.toLowerCase());
+ if(ban!==null&&(ban==='0'||+ban>Date.now()))return lgNote(banText(+ban));
+ if(isNew){if(u)return lgNote('Tên này đã có trên máy, bấm Đăng nhập.');await accKeep(who,pw,false);return accEnter(who,false)}
+ if(!local)return lgNote(u?'Sai mật khẩu.':'Không nối được máy chủ, mà máy này chưa có tài khoản đó.');
  accEnter(u.name,false);
 }
 login.onsubmit=e=>{e.preventDefault();accSubmit(false)};
 $('lgup').onclick=()=>accSubmit(true);
 {const last=load('wca-user');if(last)$('lgname').value=last}
+function accOut(msg){
+ vsLeave();if(tm.open)tmClose();
+ for(const v of[adView,accView,rpView,vsView])v.hidden=true;
+ acc.name=acc.pass=acc.token=acc.sent='';acc.admin=false;$('adtab').hidden=true;login.hidden=false;lgNote(msg||'');
+}
+const accStat=t=>$('acsync').textContent=t;
+let syncing=null;
+function accSync(){
+ if(!acc.token||syncing)return syncing;
+ const token=acc.token,who=acc.name,data=dataSnap(),sent=JSON.stringify(data);
+ return syncing=apiCall({act:'sync',name:who,token,data}).then(r=>{
+  if(token!==acc.token)return;
+  if(r?.d.data){
+   acc.at=Date.now();if(dataTake(r.d.data))dataRefresh();acc.sent=sent;
+   return accStat('☁️ Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN'));
+  }
+  if(r?.d.error==='ban'){put('wca-ban-'+who.toLowerCase(),String(r.d.until));return accOut(banText(r.d.until))}
+  if(r?.status===401){return accOut('Tài khoản đã bị xóa hoặc phiên hết hạn, đăng nhập lại.')}
+  accStat('⚠️ Chưa đồng bộ được, sẽ thử lại');
+ }).finally(()=>syncing=null);
+}
+// có thay đổi thì gửi sau vài giây, không thì 30 giây kiểm tra một lần (để lệnh cấm có hiệu lực)
+setInterval(()=>{if(acc.token&&!document.hidden&&(Date.now()-acc.at>30000||JSON.stringify(dataSnap())!==acc.sent))accSync()},5000);
+addEventListener('visibilitychange',()=>{if(acc.token)accSync()});
+// ---- bảng tài khoản và report ----
+const panel=(id,title,body)=>{const v=document.createElement('div');v.id=id;v.className='panel';v.hidden=true;v.innerHTML=`<div class="tmtop"><b>${title}</b><button class="close">✕ Đóng</button></div>${body}`;document.body.append(v);v.querySelector('.close').onclick=()=>v.hidden=true;return v};
+const accView=panel('accview','👤 Tài khoản',`<p id="acname"></p><p id="acsync"></p>
+<button id="acreport">🚩 Report người chơi / báo lỗi</button><button id="acout">🚪 Đăng xuất</button>
+<div id="acdelbox"><p>Xóa tài khoản sẽ mất hết thành tích, không lấy lại được.</p>
+<input id="acpass" type="password" maxlength="64" placeholder="Nhập mật khẩu để xóa" aria-label="Mật khẩu"><button id="acdel">🗑 Xóa tài khoản</button></div><p id="acmsg" role="alert"></p>`);
+const rpView=panel('rpview','🚩 Report',`<input id="rpwho" maxlength="16" placeholder="Tên người bị report (nếu có)" aria-label="Người bị report">
+<select id="rpkind" aria-label="Lý do"><option>Gian lận</option><option>Tên hoặc lời lẽ xấu</option><option>Phá trận</option><option>Lỗi game</option><option>Khác</option></select>
+<textarea id="rptext" maxlength="300" rows="4" placeholder="Kể ngắn gọn chuyện gì xảy ra" aria-label="Nội dung"></textarea>
+<button id="rpsend">Gửi report</button><p id="rpmsg" role="alert"></p>`);
+function rpOpen(who){$('rpwho').value=who||'';$('rpmsg').textContent='';rpView.hidden=false}
+$('rpsend').onclick=async()=>{
+ if(!acc.token)return $('rpmsg').textContent='Cần nối được máy chủ mới gửi report được.';
+ $('rpsend').disabled=true;$('rpmsg').textContent='Đang gửi…';
+ const r=await apiCall({act:'report',name:acc.name,token:acc.token,target:$('rpwho').value.trim(),kind:$('rpkind').value,text:$('rptext').value.trim()});
+ $('rpsend').disabled=false;$('rpmsg').textContent=r?.d.ok?'✅ Đã gửi cho admin.':'Không gửi được, thử lại sau.';
+ if(r?.d.ok)$('rptext').value='';
+};
+$('acreport').onclick=()=>rpOpen('');
+$('acout').onclick=async()=>{await accSync();accOut()};
+$('acdel').onclick=async()=>{
+ const b=$('acdel'),note=t=>$('acmsg').textContent=t,pw=$('acpass').value,who=acc.name;
+ const u=accList()[accKey(who)];
+ if(!pw)return note('Nhập mật khẩu trước đã.');
+ if(!b.dataset.ask){b.dataset.ask=1;b.textContent='Bấm lần nữa để XÓA HẲN';setTimeout(()=>{delete b.dataset.ask;b.textContent='🗑 Xóa tài khoản'},3000);return}
+ delete b.dataset.ask;b.textContent='🗑 Xóa tài khoản';
+ if(acc.token){
+  const r=await apiCall({act:'delete',name:who,token:acc.token,pass:pw});
+  if(!r?.d.ok)return note(r?.d.error==='auth'?'Sai mật khẩu.':'Không xóa được, thử lại khi có mạng.');
+ }else{
+  if(u?.cloud)return note('Cần nối được máy chủ để xóa tài khoản.');
+  if(!u||await accHash(u.salt,pw)!==u.hash)return note('Sai mật khẩu.');
+ }
+ acc.token='';accForget(who);$('acpass').value='';$('lgname').value='';put('wca-user',null);accOut('Đã xóa tài khoản '+who+'.');
+};
 // ---- trang admin ----
-const adView=document.createElement('div');adView.id='adview';adView.hidden=true;
-adView.innerHTML=`<div class="tmtop"><b>👑 Các trận đấu</b><button id="adx">✕ Đóng</button></div>
-<div class="row"><button id="adload">↻ Tải lại</button></div><p id="admsg"></p><div id="adrows"></div>`;
-document.body.append(adView);
+const adView=panel('adview','👑 Admin',`<div class="row" id="adtabs"><button data-t="m">Trận đấu</button><button data-t="r">Report</button><button data-t="u">Người chơi</button></div>
+<button id="adload">↻ Tải lại</button><input id="adfind" maxlength="16" placeholder="Tìm hoặc nhập tên người chơi" aria-label="Tên người chơi"><p id="admsg"></p><div id="adrows"></div>`);
+let adData=null,adTab='m';
+const adCall=o=>apiCall({act:'admin',pass:acc.pass,...o});
 async function adOpen(){
  if(!acc.admin)return;adView.hidden=false;$('admsg').textContent='Đang tải…';
- try{
-  const{status,d}=await apiCall({act:'list',pass:acc.pass});
-  if(status!==200||!d?.rows)throw 0;
-  $('adrows').textContent='';
-  $('admsg').textContent=d.total?`Tổng ${d.total} ván`+(d.total>d.rows.length?`, hiện ${d.rows.length} ván mới nhất`:''):'Chưa có trận nào.';
-  for(const m of d.rows){
-   const box=el('div','',$('adrows'));box.className='match';
-   const key=v=>v<0?Infinity:Math.floor(v/10),win=key(m.ta)<key(m.tb)?m.a:key(m.tb)<key(m.ta)?m.b:'';
-   el('small',new Date(m.at).toLocaleString('vi-VN')+' · phòng '+m.code+' · ván '+m.n+' · '+(m.mode==='timer'?'khối thật':'khối game'),box);
-   el('div',m.a+' '+cut(m.ta)+'  vs  '+cut(m.tb)+' '+m.b,box);
-   el('div',win?'🏆 '+win:'🤝 Hoà',box);
-  }
- }catch(e){$('admsg').textContent='Không tải được. Kiểm tra mạng rồi bấm Tải lại.'}
+ const r=await adCall({});
+ if(!r?.d.rows)return $('admsg').textContent='Không tải được. Kiểm tra mạng rồi bấm Tải lại.';
+ adData=r.d;$('admsg').textContent='';adShow();
 }
-$('adx').onclick=()=>adView.hidden=true;$('adload').onclick=adOpen;
+function adAct(label,parent,fn){const b=el('button',label,parent);b.onclick=fn;return b}
+async function adBan(target,minutes){
+ const r=await adCall({do:minutes===null?'unban':'ban',target,minutes});
+ if(!r?.d.ok)return $('admsg').textContent='Không làm được (tên không hợp lệ hoặc mất mạng).';
+ await adOpen();$('admsg').textContent=(minutes===null?'Đã gỡ cấm ':'Đã cấm ')+target;
+}
+function adShow(){
+ if(!adData)return;
+ for(const b of $('adtabs').children)b.classList.toggle('on',b.dataset.t===adTab);
+ $('adtabs').children[1].textContent='Report ('+adData.reports.length+')';
+ $('adfind').hidden=adTab!=='u';
+ const box=$('adrows');box.textContent='';
+ const card=()=>{const c=el('div','',box);c.className='match';return c},when=t=>new Date(t).toLocaleString('vi-VN');
+ if(adTab==='m'){
+  if(!adData.rows.length)el('p','Chưa có trận nào.',box);
+  for(const m of adData.rows){
+   const c=card(),key=v=>v<0?Infinity:Math.floor(v/10),win=key(m.ta)<key(m.tb)?m.a:key(m.tb)<key(m.ta)?m.b:'';
+   el('small',when(m.at)+' · phòng '+m.code+' · ván '+m.n+' · '+(m.mode==='timer'?'khối thật':'khối game'),c);
+   el('div',m.a+' '+cut(m.ta)+'  vs  '+cut(m.tb)+' '+m.b,c);el('div',win?'🏆 '+win:'🤝 Hoà',c);
+  }
+ }else if(adTab==='r'){
+  if(!adData.reports.length)el('p','Không có report nào.',box);
+  for(const x of adData.reports){
+   const c=card();el('small',when(x.at)+' · từ '+x.from,c);
+   el('div',x.kind+(x.target?' → '+x.target:''),c);if(x.text)el('div',x.text,c);
+   if(x.target)adAct('⛔ Xử người này',c,()=>{adTab='u';$('adfind').value=x.target;adShow()});
+   adAct('✔ Đã xử lý',c,async()=>{await adCall({do:'done',id:x.id});adOpen()});
+  }
+ }else{
+  const q=$('adfind').value.trim(),low=q.toLowerCase();
+  const list=adData.users.filter(u=>u.name.toLowerCase().includes(low)&&u.name.toLowerCase()!==ADMIN.toLowerCase());
+  if(q&&!list.some(u=>u.name.toLowerCase()===low)&&low!==ADMIN.toLowerCase())list.unshift({name:q});
+  if(!list.length)el('p','Chưa có người chơi nào.',box);
+  for(const u of list.slice(0,100)){
+   const c=card(),banned=u.until!==undefined;
+   el('div',u.name+(banned?' · ⛔ '+(u.until?'đến '+when(u.until):'cấm vĩnh viễn'):''),c);
+   const num=el('input','',c);num.type='number';num.min=1;num.value=30;num.setAttribute('aria-label','Thời gian cấm');
+   const unit=el('select','',c);for(const[t,v]of[['phút',1],['giờ',60]])el('option',t,unit).value=v;
+   adAct('Cấm',c,()=>{const m=Math.floor(+num.value)*+unit.value;if(m>0)adBan(u.name,m)});
+   const forever=adAct('Vĩnh viễn',c,()=>{if(forever.dataset.ask)return adBan(u.name,0);forever.dataset.ask=1;forever.textContent='Bấm lần nữa'});
+   if(banned)adAct('Gỡ cấm',c,()=>adBan(u.name,null));
+  }
+ }
+}
+for(const b of $('adtabs').children)b.onclick=()=>{adTab=b.dataset.t;adShow()};
+$('adload').onclick=adOpen;$('adfind').oninput=adShow;
 {const u=document.createElement('button');u.id='usertab';u.textContent='👤';
- u.onclick=()=>{
-  if(u.dataset.ask){delete u.dataset.ask;vsLeave();if(tm.open)tmClose();adView.hidden=vsView.hidden=true;acc.name=acc.pass='';acc.admin=false;$('adtab').hidden=true;login.hidden=false;return}
-  const t=u.textContent;u.dataset.ask=1;u.textContent='Bấm lần nữa để thoát';setTimeout(()=>{delete u.dataset.ask;u.textContent=t},2500);
- };
- const a=document.createElement('button');a.id='adtab';a.textContent='👑 Trận đấu';a.hidden=true;a.onclick=adOpen;
+ u.onclick=()=>{$('acname').textContent=(acc.admin?'👑 ':'')+acc.name;$('acmsg').textContent='';$('acpass').value='';$('acdelbox').hidden=acc.admin;accView.hidden=false;accSync()};
+ const a=document.createElement('button');a.id='adtab';a.textContent='👑 Admin';a.hidden=true;a.onclick=adOpen;
  $('tabs').prepend(u,a)}
+{const b=document.createElement('button');b.id='vsrp';b.textContent='🚩';b.onclick=()=>rpOpen(vs.oname);$('vsquit').before(b)}
 // chủ phòng gửi kết quả mỗi ván lên web (không chạy thì bỏ qua)
 function accReport(){
- if(!vs.host||!/^https?:/.test(location.protocol))return;
- apiCall({act:'add',code:vs.code,n:vs.n,mode:vs.mode,a:acc.name||'?',b:vs.oname||'?',ta:vs.mine,tb:vs.theirs}).catch(()=>{});
+ if(!vs.host||!acc.token)return;
+ apiCall({act:'add',name:acc.name,token:acc.token,code:vs.code,n:vs.n,mode:vs.mode,b:vs.oname||'?',ta:vs.mine,tb:vs.theirs});
 }
 function draw(now){
  bareBtn.hidden=!P||!!(P.clock||P.mini);const look=bare?'⬛ Có viền':'🌈 Stickerless';if(bareBtn.textContent!==look)bareBtn.textContent=look;
