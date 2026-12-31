@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scryptSync, randomBytes, createHash, timingSafeEqual } from "node:crypto";
+import { scryptSync, randomBytes, randomInt, createHash, createPublicKey, verify, timingSafeEqual } from "node:crypto";
 
 const ADMIN = "noobker";
 const NAME = /^[\p{L}\p{M}\p{N} _.-]{2,16}$/u;
@@ -75,6 +75,92 @@ async function matches(keys, max) {
   }));
 }
 
+// ---- Google và Gmail ----
+const mailOn = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+// chỉ nhận Gmail; bỏ dấu chấm và phần +... để một hộp thư chỉ lập được một tài khoản
+function gmail(v) {
+  if (!str(v, 80)) return null;
+  const m = /^([a-z0-9._+-]+)@(gmail|googlemail)\.com$/.exec(v.trim().toLowerCase());
+  const box = m && m[1].split("+")[0].replace(/\./g, "");
+  return box ? box + "@gmail.com" : null;
+}
+const cleanMail = (v) => gmail(v) || String(v).toLowerCase();
+// email này đang thuộc về tài khoản nào (tài khoản đã xoá thì email được thả ra)
+async function ownerOf(email) {
+  const rec = await db("email").get(sha(email), { type: "json" });
+  if (!rec) return null;
+  const user = await db("acc").get(id(rec.name), { type: "json" });
+  return user && user.email === email ? user : null;
+}
+let certs = null;
+async function googleUser(cred) {
+  const client = process.env.GOOGLE_CLIENT_ID;
+  if (!client || !str(cred, 4000)) return null;
+  try {
+    const [h, p, s] = cred.split(".");
+    const part = (x) => JSON.parse(Buffer.from(x, "base64url").toString());
+    const head = part(h), c = part(p);
+    if (head.alg !== "RS256") return null;
+    if (!certs || certs.until < Date.now() || !certs.keys.some((k) => k.kid === head.kid)) {
+      const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+      certs = { keys: (await r.json()).keys, until: Date.now() + 3600000 };
+    }
+    const jwk = certs.keys.find((k) => k.kid === head.kid);
+    if (!jwk || !verify("RSA-SHA256", Buffer.from(h + "." + p), createPublicKey({ key: jwk, format: "jwk" }), Buffer.from(s, "base64url"))) return null;
+    if (c.aud !== client || !["accounts.google.com", "https://accounts.google.com"].includes(c.iss)) return null;
+    if (!(c.exp * 1000 > Date.now()) || c.email_verified !== true || !str(c.email, 80)) return null;
+    return { email: cleanMail(c.email) };
+  } catch { return null; }
+}
+async function bump(key, max) {
+  const s = db("rate"), n = ((await s.get(key, { type: "json" }))?.n || 0) + 1;
+  await s.setJSON(key, { n });
+  return n <= max;
+}
+async function sendCode(email, name, ip) {
+  const s = db("otp"), old = await s.get(sha(email), { type: "json" });
+  if (old && Date.now() - old.sent < 60000) return "wait";
+  const hour = Math.floor(Date.now() / 3600000), day = Math.floor(Date.now() / 86400000);
+  // chặn người phá gửi thư hàng loạt
+  if (!(await bump(`ip-${sha(ip)}-${hour}`, 5)) || !(await bump(`all-${day}`, 300))) return "toomany";
+  const code = String(randomInt(0, 1000000)).padStart(6, "0");
+  try {
+    const mailer = (await import("nodemailer")).default;
+    await mailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, "") } })
+      .sendMail({ from: `Rubik WCA <${process.env.GMAIL_USER}>`, to: email, subject: `Mã xác minh Rubik WCA: ${code}`, text: `Mã xác minh của bạn là ${code}\nMã hết hạn sau 10 phút. Nếu bạn không đăng ký, hãy bỏ qua thư này.\n\nYour Rubik WCA verification code is ${code}. It expires in 10 minutes.` });
+  } catch (e) { console.error("mail", e.message); return "mailfail"; }
+  await s.setJSON(sha(email), { code: sha(code + email), name, exp: Date.now() + 600000, tries: 0, sent: Date.now() });
+  return "";
+}
+async function checkCode(email, name, code) {
+  const s = db("otp"), k = sha(email), r = await s.get(k, { type: "json" });
+  if (!r || r.exp < Date.now() || r.tries >= 5 || r.name !== name) return false;
+  if (r.code !== sha(String(code) + email)) { await s.setJSON(k, { ...r, tries: r.tries + 1 }); return false; }
+  await s.delete(k);
+  return true;
+}
+async function google(d) {
+  const g = await googleUser(d.cred);
+  if (!g) return out({ error: "token" }, 401);
+  const accs = db("acc");
+  let user = await ownerOf(g.email), name = user?.name;
+  if (!user) {
+    if (d.name === undefined) return out({ need: "name" });
+    if (!str(d.name, 16) || !NAME.test(d.name)) return out({ error: "name" }, 400);
+    if (d.name.toLowerCase() === ADMIN) return out({ error: "reserved" }, 403);
+    name = d.name;
+  }
+  const ban = await banOf(name);
+  if (ban) return out({ error: "ban", until: ban.until }, 403);
+  const fresh = !user;
+  user ||= { name, email: g.email, data: {}, tokens: [], created: Date.now() };
+  const token = session(user);
+  const res = await accs.setJSON(id(name), user, fresh ? { onlyIfNew: true } : {});
+  if (res && res.modified === false) return out({ error: "exists" }, 409);
+  if (fresh) await db("email").setJSON(sha(g.email), { name });
+  return out({ token, name: user.name, data: user.data, admin: false, nopw: !user.hash, mail: true });
+}
+
 async function admin(d) {
   const pass = process.env.ADMIN_PASS;
   if (!pass) return out({ error: "nopass" }, 500);
@@ -111,6 +197,7 @@ async function admin(d) {
 }
 
 export default async (req) => {
+  const ip = req.headers.get("x-nf-client-connection-ip") || "?";
   if (req.method !== "POST") return out({ error: "method" }, 405);
   let d;
   try {
@@ -120,6 +207,8 @@ export default async (req) => {
   } catch { return out({ error: "json" }, 400); }
   if (!d || typeof d !== "object") return out({ error: "json" }, 400);
   if (d.act === "admin") return admin(d);
+  if (d.act === "config") return out({ google: process.env.GOOGLE_CLIENT_ID || "", mail: mailOn() });
+  if (d.act === "google") return google(d);
 
   if (!str(d.name, 16) || !NAME.test(d.name)) return out({ error: "name" }, 400);
   const low = d.name.toLowerCase(), accs = db("acc");
@@ -139,14 +228,27 @@ export default async (req) => {
       if (user) return out({ error: "exists" }, 409);
       const salt = randomBytes(16).toString("hex");
       user = { name: d.name, salt, hash: hashPw(d.pass, salt), data: {}, tokens: [], created: Date.now() };
+      if (mailOn()) {
+        const email = gmail(d.email);
+        if (!email) return out({ error: "email" }, 400);
+        if (await ownerOf(email)) return out({ error: "emailused" }, 409);
+        if (!d.code) {
+          const bad = await sendCode(email, low, ip);
+          return bad ? out({ error: bad }, bad === "mailfail" ? 502 : 429) : out({ need: "code" });
+        }
+        if (!(await checkCode(email, low, d.code))) return out({ error: "code" }, 401);
+        user.email = email;
+      }
     } else {
       if (!user) return out({ error: "noacc" }, 404);
+      if (!user.hash) return out({ error: "google" }, 409);
       if (!same(hashPw(d.pass, user.salt), user.hash)) { await slow(); return out({ error: "auth" }, 401); }
     }
     const token = session(user);
     const res = await accs.setJSON(id(d.name), user, d.act === "reg" ? { onlyIfNew: true } : {});
     if (res && res.modified === false) return out({ error: "exists" }, 409);
-    return out({ token, name: user.name, data: user.data, admin: low === ADMIN });
+    if (d.act === "reg" && user.email) await db("email").setJSON(sha(user.email), { name: user.name });
+    return out({ token, name: user.name, data: user.data, admin: low === ADMIN, nopw: false, mail: !!user.email });
   }
 
   const user = await who(d);
@@ -156,6 +258,16 @@ export default async (req) => {
     const data = merge(user.data, d.data);
     if (JSON.stringify(data) !== JSON.stringify(user.data)) await accs.setJSON(id(d.name), { ...user, data });
     return out({ data });
+  }
+  if (d.act === "link") {
+    const g = await googleUser(d.cred);
+    if (!g) return out({ error: "token" }, 401);
+    const owner = await ownerOf(g.email);
+    if (owner && owner.name.toLowerCase() !== low) return out({ error: "emailused" }, 409);
+    if (low === ADMIN || (user.email && !user.hash)) return out({ error: "data" }, 400);
+    await accs.setJSON(id(d.name), { ...user, email: g.email });
+    await db("email").setJSON(sha(g.email), { name: user.name });
+    return out({ ok: true });
   }
   if (d.act === "find") {
     const q = db("queue"), mine = id(d.name), now = Date.now();
@@ -178,8 +290,14 @@ export default async (req) => {
     return out({ wait: true });
   }
   if (d.act === "delete") {
-    if (low === ADMIN || !str(d.pass, 64)) return out({ error: "data" }, 400);
-    if (!same(hashPw(d.pass, user.salt), user.hash)) { await slow(); return out({ error: "auth" }, 401); }
+    if (low === ADMIN) return out({ error: "data" }, 400);
+    if (user.hash) {
+      if (!str(d.pass, 64) || !same(hashPw(d.pass, user.salt), user.hash)) { await slow(); return out({ error: "auth" }, 401); }
+    } else {
+      // tài khoản Google không có mật khẩu: phải xác nhận lại bằng Google
+      const g = await googleUser(d.cred);
+      if (!g || g.email !== user.email) return out({ error: "auth" }, 401);
+    }
     await accs.delete(id(d.name));
     await db("queue").delete(id(d.name));
     return out({ ok: true });
